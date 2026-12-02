@@ -45,7 +45,7 @@ export function ForgeFooter() {
       <Link to="/about" className="transition-colors hover:text-fg">
         Dan West
       </Link>{' '}
-      · © 2026 Icarian Forge. All rights reserved.
+      · All rights reserved.
     </footer>
   )
 }
