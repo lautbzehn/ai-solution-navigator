@@ -27,6 +27,7 @@ import { NotFoundPage } from '../NotFoundPage'
 import { WorkspaceContext, type WorkspaceCtx } from './context'
 import { ActivityDrawer } from './drawers/ActivityDrawer'
 import { StageDrawer } from './drawers/StageDrawer'
+import { ArchitectureSheet } from './forms/ArchitectureSheet'
 import { EditSolutionSheet } from './forms/EditSolutionSheet'
 import { GateModal } from './GateModal'
 import { NextActionCard } from './NextActionCard'
@@ -64,6 +65,7 @@ export function WorkspacePage() {
   }, [rawTab, id, currentStage, location.search, navigate, askAdvisor])
   const [gateOpen, setGateOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [architectureOpen, setArchitectureOpen] = useState(false)
   const sponsorId = insight?.bundle.solution.team.find((m) => m.roleId === 'executive_sponsor')?.personId
 
   const activityId = params.get('activity') ?? undefined
@@ -102,6 +104,7 @@ export function WorkspacePage() {
             insight,
             openActivity,
             openGate: () => setGateOpen(true),
+            openArchitecture: () => setArchitectureOpen(true),
             goTab: (t: string, section?: string) => navigate(tabHref(insight.bundle.solution.id, insight.bundle.solution.stage, t, section)),
           }
         : null,
@@ -260,6 +263,7 @@ export function WorkspacePage() {
       <ActivityDrawer activityId={activityId} onClose={closeActivity} />
       <StageDrawer stage={drawerStage} onClose={closeStage} onSelect={openStage} />
       <EditSolutionSheet open={editOpen} onOpenChange={setEditOpen} />
+      <ArchitectureSheet open={architectureOpen} onOpenChange={setArchitectureOpen} />
     </WorkspaceContext.Provider>
   )
 }

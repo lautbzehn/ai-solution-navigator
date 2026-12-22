@@ -5,6 +5,8 @@ export interface WorkspaceCtx {
   insight: SolutionInsight
   openActivity: (id: string) => void
   openGate: () => void
+  /** Open the form that records the architecture choices. */
+  openArchitecture: () => void
   /** Open a workspace tab, optionally with one of its sections open and in view. */
   goTab: (tab: string, section?: string) => void
 }

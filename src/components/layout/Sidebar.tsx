@@ -256,6 +256,7 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
         { label: 'Stages and gates', hue: 'blue', to: '/framework#stages', active: atHash('stages') },
         { label: 'Risk tiers', hue: 'pink', to: '/framework#tiers', active: atHash('tiers') },
         { label: 'Readiness weights', hue: 'teal', to: '/framework#weights', active: atHash('weights') },
+        { label: 'Architect skills', hue: 'violet', to: '/framework#skills', active: atHash('skills') },
         { label: 'Roles', hue: 'slate', to: '/framework#roles', active: atHash('roles') },
       ],
     },
