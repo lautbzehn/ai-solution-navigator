@@ -90,6 +90,9 @@ export interface SolutionContext {
     canAdvance: boolean
     /** False when this risk tier needs no gatekeeper decision here: the team moves on once the requirements are met. */
     needsDecision: boolean
+    /** The roles that may decide this gate, and the team members holding one (never the solution owner). */
+    deciderRoles: string
+    deciders: string[]
     met: number
     total: number
     unmet: { label: string; detail: string; owner: string | null; activityId: string | null; dueDate: string | null }[]

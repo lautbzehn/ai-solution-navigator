@@ -134,7 +134,7 @@ See [SECURITY.md](../SECURITY.md). In short: no secrets in the repository, serve
 
 ## Testing and delivery
 
-- **106 Vitest tests:** domain rules, the architecture record and architect skill mapping, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store rules, gatekeepers and decisions, advisor areas, the sidebar memory, saved-data validation, tour placement, and server guardrails.
+- **109 Vitest tests:** domain rules, the architecture record and architect skill mapping, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store rules, gatekeepers and decisions, advisor areas, the sidebar memory, saved-data validation, tour placement, and server guardrails.
 - **Four Playwright tests** run in Chromium against the production build. `e2e/decisions.e2e.ts` moves a Moderate project past a gate that needs no decision. `e2e/phases.e2e.ts` opens a phase to reach its stages. `e2e/architecture.e2e.ts` records an architecture until the Design gate accepts it. `e2e/demo.e2e.ts` runs the README demo in Chromium against the production build: submit Erin's UAT Sign-off for review, approve it as Dwight, finish the activity, and see the gate go from 3 open to 2.
 - **CI** ([`ci.yml`](../.github/workflows/ci.yml)) has three jobs. "Test and build" and "End-to-end" run on every pull request. On every merge to `main`, the deploy job waits for both, deploys to Cloudflare with the repository's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, and then confirms the live site serves the new build.
 - **Dependabot** keeps npm packages and GitHub Actions current.
