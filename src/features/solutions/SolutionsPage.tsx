@@ -11,7 +11,7 @@ import { FilterSelect } from '@/components/ui/Field'
 import { EmptyState, Segmented } from '@/components/ui/misc'
 import { MiniRing, ProgressBar } from '@/components/ui/Progress'
 import { InfoTip, Tip } from '@/components/ui/Tooltip'
-import { STAGES, stageDef, stageOrder } from '@/config'
+import { PHASES, phaseFor, STAGES, stageDef, stageOrder } from '@/config'
 import { usePortfolio, type SolutionInsight } from '@/data/hooks'
 import { needsAttention } from '@/domain/status'
 import { useStore } from '@/data/store'
@@ -19,7 +19,7 @@ import { AskAIAboutPage } from '@/features/advisor/AdvisorSpark'
 import { FavoriteStar } from '@/components/FavoriteStar'
 import { READINESS_BUCKETS, bucketOf, inProductionStage } from '@/domain/portfolio'
 import { cn } from '@/lib/cn'
-import { money } from '@/lib/format'
+import { money, pluralize } from '@/lib/format'
 
 type SortKey = 'updated' | 'readiness' | 'value' | 'stage' | 'name' | 'risk'
 const RISK_RANK = { low: 0, moderate: 1, high: 2 }
@@ -52,7 +52,7 @@ export function SolutionsPage() {
     const list = items.filter((i) => {
       const s = i.bundle.solution
       if (query && !`${s.name} ${s.description}`.toLowerCase().includes(query)) return false
-      if (stage === 'production' ? !inProductionStage(s.stage) : stage && s.stage !== stage) return false
+      if (stage === 'production' ? !inProductionStage(s.stage) : stage && s.stage !== stage && phaseFor(s.stage).id !== stage) return false
       if (risk && s.riskTier !== risk) return false
       if (status === 'attention' ? !needsAttention(i) : status && i.health.status !== status) return false
       if (owner && s.ownerId !== owner) return false
@@ -84,7 +84,7 @@ export function SolutionsPage() {
         subtitle="Every AI initiative in the portfolio, where it is in the lifecycle, and what it needs next."
         actions={
           <>
-            <Tip content="List shows details; Board groups solutions by lifecycle stage">
+            <Tip content="List shows details; Board groups solutions by phase and stage">
               <span>
                 <Segmented
                   label="View"
@@ -113,7 +113,7 @@ export function SolutionsPage() {
           />
         </div>
         <FilterSelect label="Status" value={status} onChange={(v) => set('status', v)} options={[{ value: '', label: 'All statuses' }, { value: 'on_track', label: 'On track' }, { value: 'at_risk', label: 'At risk' }, { value: 'blocked', label: 'Blocked' }, { value: 'attention', label: 'Needs attention' }]} />
-        <FilterSelect label="Stage" value={stage} onChange={(v) => set('stage', v)} options={[{ value: '', label: 'All stages' }, ...STAGES.map((s) => ({ value: s.id, label: s.name })), { value: 'production', label: 'In production' }]} />
+        <FilterSelect label="Phase or stage" value={stage} onChange={(v) => set('stage', v)} options={[{ value: '', label: 'All phases' }, ...PHASES.map((p) => ({ value: p.id, label: `${p.name} phase` })), ...STAGES.map((s) => ({ value: s.id, label: s.name })), { value: 'production', label: 'In production' }]} />
         {showMore ? (
           <>
             <FilterSelect label="Risk" value={risk} onChange={(v) => set('risk', v)} options={[{ value: '', label: 'All risk tiers' }, { value: 'low', label: 'Low risk' }, { value: 'moderate', label: 'Moderate risk' }, { value: 'high', label: 'High risk' }]} />
@@ -167,7 +167,7 @@ export function SolutionsPage() {
         <Card className="overflow-hidden">
           <div className="hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_110px_96px_120px_minmax(0,2fr)] gap-4 border-b border-border px-5 py-2.5 text-[11px] font-semibold tracking-[0.06em] text-fg-subtle uppercase xl:grid">
             <span>Solution</span>
-            <span>Stage</span>
+            <span>Phase</span>
             <span className="flex items-center gap-1">Readiness <InfoTip term="readiness" /></span>
             <span>Value</span>
             <span className="flex items-center gap-1">Status <InfoTip term="health" /></span>
@@ -207,12 +207,13 @@ function SolutionRow({ item }: { item: SolutionInsight }) {
         </div>
         <div className="min-w-0">
           <div className="mb-1.5 flex items-baseline justify-between gap-2">
-            <span className="text-[11.5px] font-semibold tracking-[0.06em] text-fg uppercase">{stageDef(s.stage).name}</span>
+            <span className="text-[13px] font-semibold text-fg">{phaseFor(s.stage).name}</span>
             <Tip content={`${stageProgress}% of ${stageDef(s.stage).name} activities complete`}>
               <span className="text-[11px] text-fg-subtle tabular">{stageProgress}%</span>
             </Tip>
           </div>
           <MiniLifecycle current={s.stage} />
+          <p className="mt-1.5 text-[12px] text-fg-muted">{stageDef(s.stage).name}</p>
         </div>
         <Tip content={`Expected ≥${item.readiness.expected}% at ${stageDef(s.stage).name}`}>
           <div className="flex items-center gap-2 justify-self-start">
@@ -242,17 +243,25 @@ function SolutionRow({ item }: { item: SolutionInsight }) {
 
 function Board({ items }: { items: SolutionInsight[] }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:px-8">
-      <div className="grid min-w-[1200px] grid-cols-8 gap-3">
-        {STAGES.map((stage) => {
-          const col = items.filter((i) => i.bundle.solution.stage === stage.id)
-          return (
-            <section key={stage.id} aria-label={stage.name} className="min-w-0">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <h2 className="text-[11px] font-semibold tracking-[0.06em] text-fg-muted uppercase">{stage.name}</h2>
-                <span className="text-[11px] text-fg-faint tabular">{col.length}</span>
-              </div>
-              <div className={cn('grid min-h-[120px] content-start gap-2 rounded-xl p-1.5', col.length ? 'bg-bg-subtle' : 'bg-bg-subtle/60 ring-1 ring-border ring-inset')}>
+    <div className="grid gap-4 lg:grid-cols-3">
+      {PHASES.map((phase) => {
+        const inPhase = items.filter((i) => phase.stages.includes(i.bundle.solution.stage))
+        return (
+          <section key={phase.id} aria-label={`${phase.name} phase`} className="min-w-0 rounded-2xl bg-bg-subtle p-3 ring-1 ring-border ring-inset">
+            <div className="flex items-baseline justify-between px-1">
+              <h2 className="text-[15px] font-semibold text-fg">{phase.name}</h2>
+              <span className="text-[12px] text-fg-subtle tabular">{pluralize(inPhase.length, 'solution')}</span>
+            </div>
+            <p className="px-1 text-[12px] text-fg-subtle">{phase.summary}</p>
+            {phase.stages.map((id) => {
+              const col = inPhase.filter((i) => i.bundle.solution.stage === id)
+              return (
+                <div key={id} className="mt-3 border-t border-border pt-2.5">
+                  <h3 className="mb-2 flex items-center justify-between px-1 text-[12.5px] font-medium text-fg-muted">
+                    {stageDef(id).name}
+                    <span className="text-[12px] font-normal text-fg-subtle tabular">{col.length || 'None'}</span>
+                  </h3>
+                  <div className="grid gap-2">
                 {col.map((i) => {
                   const s = i.bundle.solution
                   return (
@@ -273,12 +282,13 @@ function Board({ items }: { items: SolutionInsight[] }) {
                     </div>
                   )
                 })}
-                {!col.length && <p className="px-2 py-6 text-center text-[11.5px] text-fg-faint">No solutions</p>}
-              </div>
-            </section>
-          )
-        })}
-      </div>
+                  </div>
+                </div>
+              )
+            })}
+          </section>
+        )
+      })}
     </div>
   )
 }

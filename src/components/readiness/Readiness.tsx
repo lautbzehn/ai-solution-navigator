@@ -42,7 +42,7 @@ export function ReadinessGauge({ readiness, stage, size = 168 }: { readiness: Re
 /** Seven weighted dimensions. Each row opens a detail card on hover, focus, or tap. */
 export function DimensionBars({ readiness, compact }: { readiness: Readiness; compact?: boolean }) {
   return (
-    <ul className={cn('grid', compact ? 'gap-2' : 'gap-1')}>
+    <ul className={cn('grid grid-cols-[minmax(0,1fr)]', compact ? 'gap-2' : 'gap-1')}>
       {readiness.dimensions.map((d) => {
         const tone = d.score >= 100 ? 'success' : paceTone(d.score, readiness.expected)
         return (
