@@ -26,6 +26,13 @@ export const isFinalStage = (id: StageId) => stageOrder(id) === STAGE_IDS.length
 
 export const gateFor = (stage: StageId): GateDef | undefined => lifecycle.gates.find((g) => g.stage === stage)
 
+/** Whether a gatekeeper must decide this stage's gate at this risk tier. The requirements apply either way. */
+export const needsDecision = (stage: StageId, tier: RiskTier) => !!gateFor(stage)?.decisionTiers.includes(tier)
+/** The gates a gatekeeper decides at this risk tier, in order. */
+export const decisionGates = (tier: RiskTier): GateDef[] => lifecycle.gates.filter((g) => g.decisionTiers.includes(tier))
+/** "Design, Go-Live, Operational Review" */
+export const decisionGateNames = (tier: RiskTier) => decisionGates(tier).map((g) => g.name.replace(/ Gate$/, '')).join(', ')
+
 export const riskTierDef = (id: RiskTier) => lifecycle.riskTiers.find((t) => t.id === id)!
 export const roleDef = (id: string) => lifecycle.roles.find((r) => r.id === id)
 export const roleName = (id: string) => roleDef(id)?.name ?? id

@@ -54,7 +54,7 @@ export function OverviewTab() {
           gate.isFinal ? (
             'Final stage: no exit gate. Focus on value, monitoring, and the improvement backlog.'
           ) : gate.canAdvance ? (
-            <span className="text-success-fg">All {gate.criteria.length} requirements met. Ready for the gate review.</span>
+            <span className="text-success-fg">All {gate.criteria.length} requirements met. {gate.needsDecision ? 'Ready for the gate review.' : 'Ready to move on; no formal decision needed.'}</span>
           ) : (
             <>
               {met} of {gate.criteria.length} requirements met · <span className="text-warning-fg">{unmet.length} still open</span>

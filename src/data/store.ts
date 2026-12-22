@@ -54,7 +54,8 @@ export const DEFAULT_SETTINGS: Settings = { weights: DEFAULT_WEIGHTS, advisorEna
 export type NewSolution = Pick<Solution, 'name' | 'businessProblem' | 'ownerId'> &
   Partial<Pick<Solution, 'description' | 'riskTier' | 'targetUsers' | 'desiredOutcome' | 'whyAI' | 'aiPatterns' | 'dataSources' | 'expectedValue'>> & { sponsorId?: string }
 
-export type AdvanceResult = { ok: true; decisionId: string } | { ok: false; unmet: CriterionResult[]; reason?: string }
+/** No decisionId when the gate needed no decision at the solution's risk tier. */
+export type AdvanceResult = { ok: true; decisionId?: string } | { ok: false; unmet: CriterionResult[]; reason?: string }
 export type GateDecisionResult = { ok: true; decisionId: string } | { ok: false; reason: string }
 export interface GateCall {
   ownerId: string
@@ -205,10 +206,10 @@ export const useStore = create<Store>()(
             : x,
         )
         const label = (v: LifecycleState) => (v === 'on_hold' ? 'On hold' : v === 'stopped' ? 'Stopped' : 'Active')
-        // Hold and Stop at a gate count toward pass rate as decisions that didn't pass. Resume isn't a gate call.
+        // Hold and Stop at a gate count toward pass rate as decisions that didn't pass, at gates where a Go would count too. Resume isn't a gate call.
         const gate = evaluateGate(bundleFor(s, solutionId)!)
         const gateAttempts =
-          next === 'active' || gate.isFinal
+          next === 'active' || !gate.needsDecision
             ? s.gateAttempts
             : [...s.gateAttempts, { id: uid('ga'), solutionId, stage: sol.stage, ts, passed: false, blockers: gate.unmet.map((u) => u.label), decision: next === 'on_hold' ? ('hold' as const) : ('stop' as const) }]
         commit(
@@ -603,7 +604,8 @@ export const useStore = create<Store>()(
           const from = bundle.solution.stage
           // A blocked gate isn't a decision, so nothing is logged and pass rate is untouched.
           if (!gate.canAdvance) return { ok: false, unmet: gate.unmet }
-          if (!canDecideGate(bundle.solution, decision.ownerId)) return { ok: false, unmet: [], reason: `Only the ${gatekeeperPhrase(from)} can decide this gate, and never the solution owner.` }
+          const decides = gate.needsDecision
+          if (decides && !canDecideGate(bundle.solution, decision.ownerId)) return { ok: false, unmet: [], reason: `Only the ${gatekeeperPhrase(from)} can decide this gate, and never the solution owner.` }
           const to = nextStage(from)!
           const decisionId = uid('dc')
           const gateDecision: Decision = {
@@ -638,16 +640,21 @@ export const useStore = create<Store>()(
           commit(
             {
               solutions,
-              decisions: [gateDecision, ...s.decisions],
-              gateAttempts: [...s.gateAttempts, { id: uid('ga'), solutionId, stage: from, ts, passed: true, blockers: [], decision: 'go' }],
+              // Nobody decided anything at a gate that needs no decision, so only the move itself is logged.
+              ...(decides
+                ? {
+                    decisions: [gateDecision, ...s.decisions],
+                    gateAttempts: [...s.gateAttempts, { id: uid('ga'), solutionId, stage: from, ts, passed: true, blockers: [], decision: 'go' as const }],
+                  }
+                : {}),
             },
             [
-              { solutionId, action: 'created', entityType: 'decision', entityId: decisionId, entityName: gateDecision.title },
-              { solutionId, action: 'advanced', entityType: 'solution', entityId: solutionId, entityName: bundle.solution.name, field: 'stage', from: stageDef(from).name, to: stageDef(to).name },
+              ...(decides ? [{ solutionId, action: 'created' as const, entityType: 'decision' as const, entityId: decisionId, entityName: gateDecision.title }] : []),
+              { solutionId, action: 'advanced', entityType: 'solution', entityId: solutionId, entityName: bundle.solution.name, field: decides ? 'stage' : 'stage_no_decision', from: stageDef(from).name, to: stageDef(to).name },
             ],
             solutionId,
           )
-          return { ok: true, decisionId }
+          return decides ? { ok: true, decisionId } : { ok: true }
         },
 
         holdSolution(solutionId, decision) {

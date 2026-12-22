@@ -6,11 +6,13 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 
 ### Added
 - **An architecture record.** Each solution records its pattern, model tier, hosting platform, runtime, and the trade-off accepted. The Design gate needs all of them. Changing a choice after Design is logged as a change that needs approval. ([ADR 0007](docs/adr/0007-architecture-record-and-architect-skills_v1.0_12.22.2026.md))
-- **Twelve activities and six evidence types** for the architect's work: real examples, service levels, the architecture decision, least-privilege access, prompts and context, the evaluation set, reliability, tracing, AI-written code, operational handoff, cost tuning, and model upgrades. The lifecycle is now v1.2.0.
+- **Twelve activities and six evidence types** for the architect's work: real examples, service levels, the architecture decision, least-privilege access, prompts and context, the evaluation set, reliability, tracing, AI-written code, operational handoff, cost tuning, and model upgrades. The lifecycle is now v1.3.0.
 - **A skill-by-skill mapping** to Anthropic's Claude Certified Architect, Professional exam guide, checked by a test. ([Audit](docs/architect-skills-audit_v1.0_12.22.2026.md))
 - Two Help answers on the architecture record and the exam guide.
+- **Formal gate decisions scale with risk.** Low risk needs three (Design, Go-Live, Operational Review), Moderate five, and High all seven. The requirements still apply at every gate; where no decision is needed, the project moves on once they are met and the move is logged. The next gatekeeper sees which stages passed without a decision. ([ADR 0008](docs/adr/0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md))
 
 ### Changed
+- Gate pass rate counts only gates that need a decision, and the demo's past decisions follow the new rule.
 - Deciding what the AI may do on its own now applies at every risk tier, and guardrails block the Build gate for Moderate risk too.
 - Customer Support's demo readiness is 80%, up from 76%, because its earlier stages now include more approved work.
 - Saved demo data starts fresh once, because its shape changed.

@@ -133,7 +133,7 @@ export function LifecycleRail({
                         >
                           <p className="mb-1 font-semibold text-fg">{gate.gate?.name ?? 'Stage gate'}</p>
                           {gate.canAdvance ? (
-                            <p>All {gate.criteria.length} requirements are met. The gate review can be requested.</p>
+                            <p>All {gate.criteria.length} requirements are met. {gate.needsDecision ? 'The gate review can be requested.' : 'No formal decision is needed at this risk tier.'}</p>
                           ) : (
                             <p>{pluralize(gate.unmet.length, 'requirement')} still {gate.unmet.length === 1 ? 'blocks' : 'block'} advancement: {gate.unmet.slice(0, 3).map((u) => u.label).join(', ')}{gate.unmet.length > 3 ? '…' : '.'}</p>
                           )}

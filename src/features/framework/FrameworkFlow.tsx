@@ -2,6 +2,7 @@ import { ArrowUp, ShieldCheck, Workflow } from 'lucide-react'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Tip } from '@/components/ui/Tooltip'
 import { gateFor, PHASES, STAGES } from '@/config'
+import { decisionNote } from '@/domain/labels'
 import type { StageId } from '@/domain/types'
 import { cn } from '@/lib/cn'
 
@@ -22,7 +23,7 @@ export function FrameworkFlow({ selected, onSelect }: { selected: StageId; onSel
       <CardHeader
         icon={<Workflow />}
         title="How every AI solution moves"
-        subtitle="Eight stages, left to right. Each ends in a gate that must be met before moving on. Governance runs the whole way, and live solutions loop back as they improve."
+        subtitle="Eight stages, left to right. Each ends in a gate that must be met before moving on, and the risk tier sets which gates also need a person's decision. Governance runs the whole way, and live solutions loop back as they improve."
       />
       <div className="overflow-x-auto px-5 pb-5">
         <div style={{ minWidth: MIN_WIDTH }} role="group" aria-label="The lifecycle, in order">
@@ -66,7 +67,7 @@ export function FrameworkFlow({ selected, onSelect }: { selected: StageId; onSel
                     </span>
                   )}
                   {i < STAGES.length - 1 && gate && (
-                    <Tip content={<><b className="font-semibold">{gate.name}</b> · {gate.description}</>}>
+                    <Tip content={<><b className="font-semibold">{gate.name}</b> · {gate.description} {decisionNote(gate.decisionTiers)}</>}>
                       <span
                         role="img"
                         aria-label={`${gate.name} between ${s.name} and ${STAGES[i + 1].name}`}
@@ -96,7 +97,7 @@ export function FrameworkFlow({ selected, onSelect }: { selected: StageId; onSel
           </div>
           <p className="mt-1 text-[11.5px] leading-relaxed text-fg-subtle">
             <b className="font-semibold text-fg-muted">Grounded in recognized practice:</b> the AI system life cycle in ISO/IEC 22989, the NIST AI Risk Management Framework, and
-            Stage-Gate, where every stage ends in a decision a person makes. The work inside each stage is checked against the skills in Anthropic&apos;s Claude Certified Architect, Professional exam guide.
+            Stage-Gate, where people decide at the points that matter, scaled to the risk. The work inside each stage is checked against the skills in Anthropic&apos;s Claude Certified Architect, Professional exam guide.
           </p>
         </div>
       </div>

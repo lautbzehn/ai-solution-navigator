@@ -24,7 +24,7 @@ export function describe(e: AuditEntry) {
     case 'commented':
       return <>commented on <b>{e.entityName}</b></>
     case 'advanced':
-      return <>advanced <b>{e.entityName}</b> from {e.from} to <b>{e.to}</b></>
+      return <>advanced <b>{e.entityName}</b> from {e.from} to <b>{e.to}</b>{e.field === 'stage_no_decision' && ' (requirements met, no decision needed)'}</>
     case 'gate_blocked':
       return <>attempted the {e.from} gate: <span className="text-warning-fg">{e.to}</span></>
     case 'assigned':

@@ -9,7 +9,9 @@ import { ProgressBar } from '@/components/ui/Progress'
 import { InfoTip } from '@/components/ui/Tooltip'
 import { activityTemplate, isRequired, nextStage, stageDef, stageOrder } from '@/config'
 import { evidenceForActivity } from '@/domain/db'
+import { gatekeeperPhrase } from '@/domain/gatekeepers'
 import { evaluateGate } from '@/domain/gates'
+import { RISK_TIER } from '@/domain/labels'
 import type { StageId } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { daysBetween, longDate } from '@/lib/format'
@@ -129,7 +131,11 @@ function StageBody({ stage, state }: { stage: StageId; state: 'complete' | 'curr
           <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">{gate.gate?.name ?? 'Stage gate'} <InfoTip term="gate" /></h3>
           {state === 'complete' ? <Pill tone="success">Passed</Pill> : gate.canAdvance ? <Pill tone="success">Open</Pill> : next ? <Pill tone="warning">{gate.unmet.length} open</Pill> : null}
         </div>
-        {next && <p className="mb-2 text-[12px] text-fg-subtle">{def.name} → {stageDef(next).name}</p>}
+        {next && (
+          <p className="mb-2 text-[12px] text-fg-subtle">
+            {def.name} → {stageDef(next).name} · {gate.needsDecision ? `decided by the ${gatekeeperPhrase(stage)}` : `no formal decision needed at ${RISK_TIER[solution.riskTier]} risk`}
+          </p>
+        )}
         {gate.criteria.length ? (
           <ul className="grid gap-2 rounded-xl bg-surface-2 p-3.5 ring-1 ring-border">
             {gate.criteria.map((c) => (

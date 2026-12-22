@@ -14,7 +14,7 @@ import { CURRENT_USER_ID } from '@/data/seed/people'
 import { useActivePortfolio, type SolutionInsight } from '@/data/hooks'
 import { useStore } from '@/data/store'
 import { canDecideGate, stateOf } from '@/domain/gatekeepers'
-import { gateLabel } from '@/domain/gates'
+import { gateActionLabel, gateLabel } from '@/domain/gates'
 import { isOverdue, needsAttention } from '@/domain/status'
 import type { Activity } from '@/domain/types'
 import { AskAIAboutPage } from '@/features/advisor/AdvisorSpark'
@@ -39,6 +39,8 @@ interface WaitingItem {
   solutionName: string
   to: string
   kind: 'gate' | 'decision'
+  /** What the row's link says, when it is more than "Open". */
+  action?: string
 }
 
 export function DashboardPage() {
@@ -63,11 +65,11 @@ export function DashboardPage() {
       )
       .sort((x, y) => (x.a.dueDate ?? '9').localeCompare(y.a.dueDate ?? '9'))
     const dueThisWeek = work.filter((w) => w.a.dueDate && new Date(w.a.dueDate).getTime() - Date.now() < 7 * DAY).length
-    // Gates you can decide that are ready, and decisions you own that are still open.
+    // Gates that are ready and yours to decide (or, where no decision is needed, yours to move on), and decisions you own that are still open.
     const waiting: WaitingItem[] = [
       ...items
-        .filter((i) => stateOf(i.bundle.solution) === 'active' && i.gate.canAdvance && canDecideGate(i.bundle.solution, CURRENT_USER_ID))
-        .map((i) => ({ id: `gate:${i.bundle.solution.id}`, title: `${gateLabel(i.bundle.solution.stage)} gate is ready for your decision`, solutionName: i.bundle.solution.name, to: `/solutions/${i.bundle.solution.id}`, kind: 'gate' as const })),
+        .filter((i) => stateOf(i.bundle.solution) === 'active' && i.gate.canAdvance && (i.gate.needsDecision ? canDecideGate(i.bundle.solution, CURRENT_USER_ID) : i.bundle.solution.ownerId === CURRENT_USER_ID))
+        .map((i) => ({ id: `gate:${i.bundle.solution.id}`, title: i.gate.needsDecision ? `${gateLabel(i.bundle.solution.stage)} gate is ready for your decision` : `${gateLabel(i.bundle.solution.stage)}: requirements met, ready to move`, action: gateActionLabel(i.gate), solutionName: i.bundle.solution.name, to: `/solutions/${i.bundle.solution.id}`, kind: 'gate' as const })),
       ...decisions
         .filter((d) => d.ownerId === CURRENT_USER_ID && d.outcome === 'pending')
         .map((d) => ({ id: d.id, title: d.title, solutionName: items.find((i) => i.bundle.solution.id === d.solutionId)?.bundle.solution.name ?? '', to: `/solutions/${d.solutionId}/risks#decisions`, kind: 'decision' as const })),
@@ -166,7 +168,7 @@ export function DashboardPage() {
                         <span className="block truncate text-[12px] text-fg-subtle">{d.solutionName}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-accent-fg">
-                        {d.kind === 'gate' ? 'Request decision' : 'Open'} <ArrowRight className="size-3.5" />
+                        {d.action ?? 'Open'} <ArrowRight className="size-3.5" />
                       </span>
                     </Link>
                   </li>

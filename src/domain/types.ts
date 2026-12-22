@@ -99,6 +99,8 @@ export interface GateDef {
   criteria: GateCriterionDef[]
   /** Gatekeepers: roles allowed to decide this gate (Go, Hold or Stop). The solution owner never decides their own gate. */
   approverRoles: RoleId[]
+  /** Risk tiers where a gatekeeper must decide this gate. For the others the requirements still apply, but the project moves on once they are met. */
+  decisionTiers: RiskTier[]
 }
 
 /** A group of consecutive stages (Plan, Deliver, Run) used to explain the flow. */
