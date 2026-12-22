@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowRight, Ban, Briefcase, Check, CircleX, Gauge, Gavel, History, ShieldAlert, Target } from 'lucide-react'
+import { ArrowRight, Ban, Blocks, Briefcase, Check, CircleX, Gauge, Gavel, History, Pencil, ShieldAlert, Target } from 'lucide-react'
 import { Section, SectionStack, useSections } from '@/components/layout/Section'
 import { DimensionBars, ReadinessGauge } from '@/components/readiness/Readiness'
 import { SeverityPill } from '@/components/status'
@@ -9,10 +9,10 @@ import { Card, CardBody, CardHeader, SectionLabel } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/misc'
 import { Pill } from '@/components/ui/Pill'
 import { InfoTip } from '@/components/ui/Tooltip'
-import { stageDef } from '@/config'
+import { stageDef, stageOrder } from '@/config'
 import { useStore } from '@/data/store'
 import { gateActionLabel, gateLabel } from '@/domain/gates'
-import { ARCHITECTURE_CHOICES, architectureNotes, choiceLabel } from '@/domain/architecture'
+import { ARCHITECTURE_CHOICES, architectureGaps, architectureNotes, choiceHint, choiceLabel } from '@/domain/architecture'
 import { AI_PATTERN, RISK_CATEGORY, SEVERITY_ORDER } from '@/domain/labels'
 import { sortUnmet } from '@/domain/nextAction'
 import { cn } from '@/lib/cn'
@@ -20,11 +20,11 @@ import { money, pluralize, relative } from '@/lib/format'
 import { useWorkspace } from '../context'
 import { AuditFeed, describe } from '../shared/AuditFeed'
 
-const SECTIONS = ['gate', 'readiness', 'risks', 'case', 'activity'] as const
+const SECTIONS = ['gate', 'readiness', 'architecture', 'risks', 'case', 'activity'] as const
 const PACE = { on_pace: 'on pace', behind: 'behind pace', well_behind: 'well behind pace' } as const
 
 export function OverviewTab() {
-  const { insight, openActivity, openGate, goTab } = useWorkspace()
+  const { insight, openActivity, openArchitecture, openGate, goTab } = useWorkspace()
   const { solution, risks, decisions, activities } = insight.bundle
   const { gate, readiness } = insight
   const audit = useStore((s) => s.audit)
@@ -42,6 +42,8 @@ export function OverviewTab() {
   const met = gate.criteria.length - unmet.length
   const weakest = [...readiness.dimensions].sort((a, b) => a.score - b.score)[0]
   const latest = recent[0]
+  const gaps = architectureGaps(solution.architecture)
+  const decision = activities.find((a) => a.templateId === 'ds_architecture')
 
   return (
     <SectionStack>
@@ -93,7 +95,7 @@ export function OverviewTab() {
                 {unmet.map((c) => (
                   <li key={c.id}>
                     <button
-                      onClick={() => (c.activityId ? openActivity(c.activityId) : openGate())}
+                      onClick={() => (c.activityId ? openActivity(c.activityId) : c.kind === 'architecture' ? openArchitecture() : openGate())}
                       className="flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-surface-2"
                     >
                       <CircleX className="mt-0.5 size-4 shrink-0 text-danger" />
@@ -134,6 +136,38 @@ export function OverviewTab() {
               <p className="mb-2 px-2 text-[11.5px] text-fg-subtle">Completed work counts when its evidence is approved. Hover, focus, or tap a dimension for the why and what would raise it.</p>
               <DimensionBars readiness={readiness} />
             </div>
+          </CardBody>
+        </Card>
+      </Section>
+
+      <Section
+        {...sections.bind('architecture')} hue="violet"
+        icon={<Blocks />}
+        tone={gaps.length && stageOrder(solution.stage) >= stageOrder('design') ? 'warning' : undefined}
+        title="Architecture"
+        summary={
+          gaps.length === 0 ? ARCHITECTURE_CHOICES.map((c) => choiceLabel(solution.architecture, c.key)).join(' · ')
+          : gaps.length === ARCHITECTURE_CHOICES.length + 1 ? 'Decided in Design. Nothing recorded yet.'
+          : <>{ARCHITECTURE_CHOICES.length + 1 - gaps.length} of {ARCHITECTURE_CHOICES.length + 1} recorded · <span className="text-warning-fg">still open: {gaps.join(', ')}</span></>
+        }
+        actions={<Button variant="ghost" size="xs" aria-label={gaps.length ? 'Record the architecture' : 'Edit the architecture'} onClick={openArchitecture}><Pencil /> {gaps.length ? 'Record' : 'Edit'}</Button>}
+      >
+        <Card>
+          <CardBody className="grid gap-4 pt-5">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
+              {ARCHITECTURE_CHOICES.map((c) => (
+                <div key={c.key}>
+                  <dt><SectionLabel>{c.label}</SectionLabel></dt>
+                  <dd className={cn('mt-1 text-[14px] font-medium', choiceLabel(solution.architecture, c.key) ? 'text-fg' : 'text-fg-faint italic')}>{choiceLabel(solution.architecture, c.key) ?? 'Not decided yet'}</dd>
+                  <dd className="mt-0.5 text-[12.5px] leading-relaxed text-fg-subtle">{choiceHint(solution.architecture, c.key)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-border pt-4">
+              <Summary label="Trade-off accepted" value={solution.architecture?.tradeoff ?? ''} />
+              {architectureNotes(solution).map((n) => <p key={n} className="mt-2 text-[12.5px] text-warning-fg">{n}</p>)}
+            </div>
+            {decision && <Button variant="ghost" size="xs" className="-ml-2 w-fit" onClick={() => openActivity(decision.id)}>Open the decision and its evidence <ArrowRight /></Button>}
           </CardBody>
         </Card>
       </Section>
@@ -236,19 +270,6 @@ export function OverviewTab() {
               </div>
             </div>
             <Summary label="Data sources" value={solution.dataSources} />
-            <div className="border-t border-border pt-4 md:col-span-2">
-              <SectionLabel>Architecture</SectionLabel>
-              <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
-                {ARCHITECTURE_CHOICES.map((c) => (
-                  <div key={c.key}>
-                    <dt className="text-[12px] text-fg-subtle">{c.label}</dt>
-                    <dd className={cn('text-[13.5px]', choiceLabel(solution.architecture, c.key) ? 'text-fg' : 'text-fg-faint italic')}>{choiceLabel(solution.architecture, c.key) ?? 'Not decided yet'}</dd>
-                  </div>
-                ))}
-              </dl>
-              {solution.architecture?.tradeoff && <p className="mt-2.5 text-[13.5px] leading-relaxed text-fg"><span className="text-fg-subtle">Trade-off:</span> {solution.architecture.tradeoff}</p>}
-              {architectureNotes(solution).map((n) => <p key={n} className="mt-1.5 text-[12.5px] text-warning-fg">{n}</p>)}
-            </div>
             <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 md:col-span-2">
               <div>
                 <p className="flex items-center gap-1 text-[12px] text-fg-subtle">Expected value <InfoTip term="businessValue" /></p>

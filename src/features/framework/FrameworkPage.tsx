@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Check, Layers, Minus, RotateCcw, Scale, ShieldAlert, SlidersHorizontal, UserCheck, Users } from 'lucide-react'
+import { Check, GraduationCap, Layers, Minus, RotateCcw, Scale, ShieldAlert, SlidersHorizontal, UserCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page, PageHeader } from '@/components/layout/Page'
 import { ExpandAllButton, Section, SectionStack, useSections, type SectionsState } from '@/components/layout/Section'
@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Pill } from '@/components/ui/Pill'
 import { InfoTip, Tip } from '@/components/ui/Tooltip'
-import { decisionGateNames, decisionGates, DEFAULT_WEIGHTS, DIMENSIONS, evidenceTemplate, gateFor, lifecycle, riskBasedControls, roleName, STAGES } from '@/config'
+import { decisionGateNames, decisionGates, DEFAULT_WEIGHTS, DIMENSIONS, activityTemplate, evidenceTemplate, gateFor, lifecycle, riskBasedControls, roleName, stageDef, STAGES } from '@/config'
+import { ALL_SKILLS, SKILL_DOMAINS, SKILL_GUIDE_URL } from '@/config/architectSkills'
 import { useStore } from '@/data/store'
 import { gatekeeperPhrase } from '@/domain/gatekeepers'
 import { decisionNote, tiersPhrase } from '@/domain/labels'
@@ -18,7 +19,7 @@ import { cn } from '@/lib/cn'
 import { FrameworkFlow } from './FrameworkFlow'
 
 const TIERS: RiskTier[] = ['low', 'moderate', 'high']
-const SECTIONS = ['stages', 'tiers', 'weights', 'roles'] as const
+const SECTIONS = ['stages', 'tiers', 'weights', 'skills', 'roles'] as const
 
 export function FrameworkPage() {
   const [stage, setStage] = useState<StageId>('validate')
@@ -29,6 +30,10 @@ export function FrameworkPage() {
   const gates = STAGES.filter((s) => gateFor(s.id)).length
   const highExtra = riskBasedControls('high').length
   const navigate = useNavigate()
+  const showStage = (s: StageId) => {
+    setStage(s)
+    navigate({ hash: 'stages' }) // opens the Stages and gates section and brings it into view
+  }
 
   return (
     <Page>
@@ -40,10 +45,7 @@ export function FrameworkPage() {
 
       <FrameworkFlow
         selected={stage}
-        onSelect={(s) => {
-          setStage(s)
-          navigate({ hash: 'stages' }) // opens the Stages and gates section and brings it into view
-        }}
+        onSelect={showStage}
       />
 
       <SectionStack>
@@ -153,6 +155,32 @@ export function FrameworkPage() {
         </Section>
 
         <WeightsEditor sections={sections} />
+
+        <Section {...sections.bind('skills')} hue="violet" icon={<GraduationCap />} title="Architect skills" summary={`${ALL_SKILLS.filter((s) => !s.outOfScope).length} of ${ALL_SKILLS.length} skills in Anthropic's architect exam guide have a place in the plan.`}>
+          <p className="mb-3 max-w-3xl text-[13px] text-fg-subtle">Where each skill in the <a href={SKILL_GUIDE_URL} target="_blank" rel="noreferrer" className="text-accent-fg hover:underline">Claude Certified Architect, Professional exam guide</a> is put to work. Select an activity to see its stage. Anthropic hasn't reviewed or endorsed this mapping.</p>
+          <div className="gap-3 lg:columns-2">
+            {SKILL_DOMAINS.map((d) => (
+              <Card key={d.id} className="mb-3 break-inside-avoid overflow-hidden">
+                <h3 className="px-4 py-3 text-[13px] font-semibold text-fg">{d.name}</h3>
+                <ul className="divide-y divide-border border-t border-border">
+                  {d.skills.map((s) => (
+                    <li key={s.name} className="grid gap-1 px-4 py-2.5">
+                      <p className="text-[12.5px] font-medium text-fg">{s.name}</p>
+                      {s.outOfScope ? <p className="text-[12px] text-fg-subtle">Not in the plan. {s.outOfScope}</p> : (
+                        <ul className="grid gap-0.5">
+                          {s.activities.map((id) => {
+                            const a = activityTemplate(id)!
+                            return <li key={id}><button onClick={() => showStage(a.stage)} className="text-left text-[12px] text-fg-muted hover:text-fg hover:underline"><span className="text-fg-subtle">{stageDef(a.stage).name}:</span> {a.name}</button></li>
+                          })}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            ))}
+          </div>
+        </Section>
 
         <Section {...sections.bind('roles')} hue="slate" icon={<Users />} title="Roles" summary={`${lifecycle.roles.length} roles own the work across the lifecycle, from Executive Sponsor to Operations.`}>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

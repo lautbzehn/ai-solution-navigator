@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ArrowRight, ChevronDown, ChevronRight, FilePlus2, Link2, ListTodo, MessageSquare, Plus, Search } from 'lucide-react'
-import { ACTIVITY_TONE, ActivityStatusIcon, EVIDENCE_TONE } from '@/components/status'
+import { ActivityStatusIcon, EVIDENCE_TONE } from '@/components/status'
 import { Avatar, PersonChip } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -12,8 +12,9 @@ import { InfoTip, Tip } from '@/components/ui/Tooltip'
 import { STAGES, stageDef, stageOrder } from '@/config'
 import { useStore } from '@/data/store'
 import { evidenceForActivity } from '@/domain/db'
-import { ACTIVITY_STATUS, ACTIVITY_STATUS_ORDER, EVIDENCE_STATUS, RISK_TIER } from '@/domain/labels'
+import { ACTIVITY_STATUS, ACTIVITY_STATUS_ORDER, EVIDENCE_STATUS } from '@/domain/labels'
 import { isOverdue } from '@/domain/status'
+import { groupWork, isFinished } from '@/domain/workGroups'
 import type { Activity, ActivityStatus, Evidence, StageId } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { dueLabel, relative } from '@/lib/format'
@@ -23,8 +24,8 @@ import { AddActivityModal } from '../forms/AddActivityModal'
 import { AddEvidenceModal } from '../forms/AddEvidenceModal'
 import { ApprovedBy, EvidenceActions } from '../shared/EvidenceActions'
 
-/* Every activity, grouped by stage, with its evidence one click away: expand a
-   row to see the proof, submit it, or approve it. "Show" narrows the list to
+/* Every activity, grouped by stage: what the gate needs, other open work, then
+   finished work folded away. Its evidence is one click away: expand a row to see the proof, submit it, or approve it. "Show" narrows the list to
    evidence gaps. Evidence that isn't tied to an activity has its own group. */
 
 type Show = 'all' | 'gaps' | 'missing'
@@ -57,6 +58,7 @@ export function WorkTab() {
   const [adding, setAdding] = useState(false)
   const [addingEvidence, setAddingEvidence] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [showFinished, setShowFinished] = useState<Record<string, boolean>>({})
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   const setShow = (next: Show) => {
@@ -102,8 +104,9 @@ export function WorkTab() {
     (e) => (!e.activityId || !bundle.activities.some((a) => a.id === e.activityId)) && inStage(e.stage) && (!owner || e.ownerId === owner) && (!query || e.name.toLowerCase().includes(query)) && matchesShow(show, e),
   )
 
-  const groups = STAGES.map((s) => ({ stage: s.id, items: list.filter((a) => a.stage === s.id).sort(sortActivities) })).filter((g) => g.items.length)
-  const counts = ACTIVITY_STATUS_ORDER.map((s) => ({ s, n: list.filter((a) => a.status === s).length }))
+  const groups = STAGES.map((s) => ({ stage: s.id, items: list.filter((a) => a.stage === s.id) })).filter((g) => g.items.length)
+  // Anything narrowed by hand is shown in full: a match should never be hidden in a fold.
+  const narrowed = !!(status || owner || scope || query || show !== 'all')
   const owners = Array.from(new Set(bundle.activities.map((a) => a.ownerId)))
   const toDate = bundle.evidence.filter((e) => stageOrder(e.stage) <= stageOrder(solution.stage) && e.required)
   const tally = TALLY.map((s) => ({ s, n: toDate.filter((e) => e.status === s).length }))
@@ -159,17 +162,6 @@ export function WorkTab() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-fg-subtle">
-        {counts.filter((c) => c.n).map((c) => (
-          <span key={c.s} className="flex items-center gap-1.5">
-            <ActivityStatusIcon status={c.s} className="size-3.5" /> {c.n} {ACTIVITY_STATUS[c.s].toLowerCase()}
-          </span>
-        ))}
-        <span className="ml-auto flex items-center gap-1">
-          {RISK_TIER[solution.riskTier]} risk sets which activities are required and gate-blocking <InfoTip term="riskTier" />
-        </span>
-      </div>
-
       {groups.length === 0 && unlinked.length === 0 ? (
         <Card>
           <EmptyState icon={<ListTodo />} title="Nothing matches" body={show === 'all' ? "Adjust the filters, or add an activity for work that isn't part of the standard lifecycle." : 'No evidence gaps for these filters. Switch Show to All to see everything.'} action={<Button onClick={() => setAdding(true)}><Plus /> Add activity</Button>} />
@@ -177,26 +169,48 @@ export function WorkTab() {
       ) : (
         <>
           {groups.map((g) => {
-            const isCollapsed = collapsed[g.stage]
-            const done = g.items.filter((a) => a.status === 'complete').length
+            const all = bundle.activities.filter((a) => a.stage === g.stage)
+            const finished = all.filter((a) => isFinished(bundle, a)).length
+            const gateLeft = all.filter((a) => a.blocking && !isFinished(bundle, a)).length
+            const passed = stageOrder(g.stage) < stageOrder(solution.stage)
+            const parts = groupWork(bundle, g.items)
+            // Looking across stages, the ones with nothing left start folded.
+            const isCollapsed = collapsed[g.stage] ?? (groups.length > 1 && !narrowed && finished === all.length)
+            const finishedOpen = narrowed || (showFinished[g.stage] ?? (!parts.gate.length && !parts.other.length))
+            const rows = (items: Activity[], inGateGroup = false) => (
+              <ul className="divide-y divide-border">
+                {items.map((a) => (
+                  <ActivityRow key={a.id} a={a} ev={evidenceForActivity(bundle, a)} inGateGroup={inGateGroup} open={expanded.has(a.id)} onToggle={() => toggle(a.id)} onOpen={() => openActivity(a.id)} onStatus={(s) => changeStatus(a, s)} />
+                ))}
+              </ul>
+            )
             return (
               <Card key={g.stage} className="overflow-hidden">
                 <button
-                  onClick={() => setCollapsed((c) => ({ ...c, [g.stage]: !c[g.stage] }))}
+                  onClick={() => setCollapsed((c) => ({ ...c, [g.stage]: !isCollapsed }))}
                   aria-expanded={!isCollapsed}
-                  className="flex w-full items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-surface-2"
+                  className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1.5 px-4 py-3 text-left transition-colors hover:bg-surface-2"
                 >
                   <ChevronDown className={cn('size-4 text-fg-subtle transition-transform', isCollapsed && '-rotate-90')} />
-                  <span className="text-[12px] font-semibold tracking-[0.06em] text-fg uppercase">{stageDef(g.stage).name}</span>
+                  <span className="text-[13.5px] font-semibold text-fg">{stageDef(g.stage).name}</span>
                   {g.stage === solution.stage && <Pill tone="accent">Current</Pill>}
-                  <span className="text-[12px] text-fg-subtle tabular">{done}/{g.items.length}</span>
+                  <span className="ml-auto flex items-center gap-2.5 text-[12px] text-fg-subtle tabular">
+                    {gateLeft > 0 && <span className="text-warning-fg">{gateLeft} {passed ? 'still open' : 'left for the gate'}</span>}
+                    <span>{finished} of {all.length} finished</span>
+                    <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-surface-3 sm:block" aria-hidden><span className={cn('block h-full rounded-full', finished === all.length ? 'bg-success' : 'bg-accent')} style={{ width: `${(finished / all.length) * 100}%` }} /></span>
+                  </span>
                 </button>
                 {!isCollapsed && (
-                  <ul className="divide-y divide-border border-t border-border">
-                    {g.items.map((a) => (
-                      <ActivityRow key={a.id} a={a} ev={evidenceForActivity(bundle, a)} open={expanded.has(a.id)} onToggle={() => toggle(a.id)} onOpen={() => openActivity(a.id)} onStatus={(s) => changeStatus(a, s)} />
-                    ))}
-                  </ul>
+                  <>
+                    {parts.gate.length > 0 && <><GroupHead label={passed ? 'Still open from this stage' : 'Needed for the gate'} n={parts.gate.length} columns />{rows(parts.gate, true)}</>}
+                    {parts.other.length > 0 && <><GroupHead label={parts.gate.length ? 'Other open work' : 'Open work'} n={parts.other.length} columns={!parts.gate.length} />{rows(parts.other)}</>}
+                    {parts.finished.length > 0 && (
+                      <>
+                        <GroupHead label="Finished" n={parts.finished.length} open={finishedOpen} onToggle={narrowed ? undefined : () => setShowFinished((c) => ({ ...c, [g.stage]: !finishedOpen }))} />
+                        {finishedOpen && rows(parts.finished)}
+                      </>
+                    )}
+                  </>
                 )}
               </Card>
             )
@@ -224,14 +238,31 @@ export function WorkTab() {
   )
 }
 
+const COLUMNS = 'md:grid-cols-[auto_minmax(0,1fr)_28px_96px_76px]'
+
+/** The heading over one group of activities. Finished work folds; the first group also names the columns. */
+function GroupHead({ label, n, columns, open, onToggle }: { label: string; n: number; columns?: boolean; open?: boolean; onToggle?: () => void }) {
+  const text = <>{label} <span className="font-normal text-fg-subtle tabular">{n}</span></>
+  return (
+    <div className={cn('grid items-center gap-x-3 border-y border-border bg-surface-2/60 px-4 py-1.5 text-[12px] text-fg-subtle', columns && COLUMNS)}>
+      <h3 className={cn('font-medium text-fg-muted', columns && 'md:col-span-2')}>
+        {onToggle ? (
+          <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-1.5 py-1 text-left hover:text-fg"><ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} aria-hidden /> <span>{text}</span></button>
+        ) : text}
+      </h3>
+      {columns && <><span className="hidden md:block" aria-hidden /><span className="hidden md:block">Evidence</span><span className="hidden md:block">Due</span></>}
+    </div>
+  )
+}
+
 /** One activity: a single line until opened, then its evidence and details. */
-function ActivityRow({ a, ev, open, onToggle, onOpen, onStatus }: { a: Activity; ev?: Evidence; open: boolean; onToggle: () => void; onOpen: () => void; onStatus: (s: ActivityStatus) => void }) {
+function ActivityRow({ a, ev, inGateGroup, open, onToggle, onOpen, onStatus }: { a: Activity; ev?: Evidence; inGateGroup?: boolean; open: boolean; onToggle: () => void; onOpen: () => void; onStatus: (s: ActivityStatus) => void }) {
   const person = useStore((s) => s.people.find((p) => p.id === a.ownerId))
   const overdue = isOverdue(a.dueDate) && a.status !== 'complete' && a.status !== 'not_applicable'
   return (
     <li>
       <div
-        className="group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-surface-2 md:grid-cols-[auto_minmax(0,1fr)_28px_110px_90px_28px]"
+        className={cn('group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-surface-2', COLUMNS)}
         onClick={onToggle}
         aria-expanded={open}
       >
@@ -254,17 +285,16 @@ function ActivityRow({ a, ev, open, onToggle, onOpen, onStatus }: { a: Activity;
         <div className="min-w-0">
           <p className="flex min-w-0 items-center gap-1.5">
             <ChevronRight className={cn('size-3.5 shrink-0 text-fg-faint transition-transform', open && 'rotate-90')} aria-hidden />
-            <button onClick={(e) => { e.stopPropagation(); onOpen() }} className={cn('min-w-0 truncate text-left text-[13px] font-medium hover:underline', a.status === 'not_applicable' ? 'text-fg-subtle line-through' : 'text-fg')}>{a.name}</button>
-            {a.blocking && <Tip content="Must be complete with approved evidence to pass the stage gate"><span className="shrink-0"><Pill tone="warning" className="h-[18px] px-1.5 text-[10.5px]">Gate</Pill></span></Tip>}
+            <button onClick={(e) => { e.stopPropagation(); onOpen() }} className={cn('min-w-0 text-left text-[13px] font-medium hover:underline', a.status === 'not_applicable' ? 'text-fg-subtle line-through' : 'text-fg')}>{a.name}</button>
+            {a.blocking && !inGateGroup && <Tip content="Must be complete with approved evidence to pass the stage gate"><span className="shrink-0"><Pill tone="warning" className="h-[18px] px-1.5 text-[10.5px]">Gate</Pill></span></Tip>}
           </p>
           {a.status === 'blocked' && a.blockedReason && <p className="mt-0.5 line-clamp-1 pl-5 text-[12px] text-danger-fg">{a.blockedReason}</p>}
         </div>
         <span><Avatar person={person} size="xs" /></span>
         <span className="hidden md:block">{ev ? <Tip content={ev.status === 'approved' && <ApprovedBy evidence={ev} />}><span><Pill tone={EVIDENCE_TONE[ev.status]}>{EVIDENCE_STATUS[ev.status]}</Pill></span></Tip> : <span className="text-[11.5px] text-fg-faint">–</span>}</span>
         <span className={cn('hidden text-[12px] tabular md:block', overdue ? 'text-danger-fg' : 'text-fg-subtle')}>
-          {a.status === 'complete' ? <span className="text-success-fg">Done</span> : a.dueDate ? dueLabel(a.dueDate).replace('Due ', '') : '–'}
+          {a.status === 'complete' ? (isGap(ev) ? 'Work done' : <span className="text-success-fg">Done</span>) : a.dueDate ? dueLabel(a.dueDate).replace('Due ', '') : '–'}
         </span>
-        <span className={cn('hidden size-2 justify-self-center rounded-full md:block', { 'bg-success': ACTIVITY_TONE[a.status] === 'success', 'bg-accent': ACTIVITY_TONE[a.status] === 'accent', 'bg-danger': ACTIVITY_TONE[a.status] === 'danger', 'bg-fg-faint': ACTIVITY_TONE[a.status] === 'muted' })} aria-hidden />
       </div>
       {open && (
         <div className="grid gap-3 border-t border-border bg-surface-2/40 px-4 py-3.5 pl-10 md:pl-14">
@@ -305,11 +335,4 @@ function EvidenceDetail({ e }: { e: Evidence }) {
       )}
     </div>
   )
-}
-
-const STATUS_RANK: Record<ActivityStatus, number> = { blocked: 0, in_progress: 1, not_started: 2, complete: 3, not_applicable: 4 }
-function sortActivities(a: Activity, b: Activity) {
-  if (a.blocking !== b.blocking) return a.blocking ? -1 : 1
-  if (STATUS_RANK[a.status] !== STATUS_RANK[b.status]) return STATUS_RANK[a.status] - STATUS_RANK[b.status]
-  return (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9')
 }

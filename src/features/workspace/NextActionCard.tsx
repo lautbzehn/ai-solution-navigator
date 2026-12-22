@@ -10,8 +10,9 @@ import { cn } from '@/lib/cn'
 import { useWorkspace } from './context'
 
 export function NextActionCard({ className }: { className?: string }) {
-  const { insight, openActivity, openGate, goTab } = useWorkspace()
+  const { insight, openActivity, openArchitecture, openGate, goTab } = useWorkspace()
   const n = insight.next
+  const records = insight.gate.unmet.some((u) => u.kind === 'architecture' && u.id === n.criterionId)
   const { solution } = insight.bundle
   const lifeState = stateOf(solution)
 
@@ -85,6 +86,11 @@ export function NextActionCard({ className }: { className?: string }) {
           {n.kind === 'advance' && (
             <Button variant="primary" onClick={openGate}>
               {gateActionLabel(insight.gate)} <ArrowRight />
+            </Button>
+          )}
+          {records && (
+            <Button variant="primary" onClick={openArchitecture}>
+              Record the architecture <ArrowRight />
             </Button>
           )}
           {n.kind === 'gate_criterion' && n.tab && n.tab !== 'overview' && (

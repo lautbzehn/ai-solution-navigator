@@ -9,9 +9,12 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 - **Twelve activities and six evidence types** for the architect's work: real examples, service levels, the architecture decision, least-privilege access, prompts and context, the evaluation set, reliability, tracing, AI-written code, operational handoff, cost tuning, and model upgrades. The lifecycle is now v1.3.0.
 - **A skill-by-skill mapping** to Anthropic's Claude Certified Architect, Professional exam guide, checked by a test. ([Audit](docs/architect-skills-audit_v1.0_12.22.2026.md))
 - Two Help answers on the architecture record and the exam guide.
+- **Architect skills are visible in the app.** Each activity names the skills it uses, and Lifecycle Framework has a section listing all 39 and where each one happens.
 - **Formal gate decisions scale with risk.** Low risk needs three (Design, Go-Live, Operational Review), Moderate five, and High all seven. The requirements still apply at every gate; where no decision is needed, the project moves on once they are met and the move is logged. The next gatekeeper sees which stages passed without a decision. ([ADR 0008](docs/adr/0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md))
 
 ### Changed
+- **The architecture record has its own section** on a solution's Overview, with its own form. The gate review, the next best action, and the architecture activity all open it. It used to sit inside Edit.
+- **A stage's plan leads with what's left.** Work groups each stage into what the gate needs, other open work, and finished work, which is folded. Finished means the evidence is approved too. Searching or filtering shows every match.
 - **Three phases lead, stages follow.** A solution's lifecycle bar shows Plan, Deliver and Run, with the current phase open to its stages. The Solutions Hub list, board and filter use the phases too. The bar and board no longer scroll sideways.
 - Gate pass rate counts only gates that need a decision, and the demo's past decisions follow the new rule.
 - Deciding what the AI may do on its own now applies at every risk tier, and guardrails block the Build gate for Moderate risk too.

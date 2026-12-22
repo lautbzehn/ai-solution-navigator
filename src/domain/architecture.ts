@@ -23,6 +23,12 @@ export function choiceLabel(a: ArchitectureRecord | undefined, key: (typeof ARCH
   return value ? options[value]?.label : undefined
 }
 
+/** One line on what a choice means, or undefined while it's open. */
+export function choiceHint(a: ArchitectureRecord | undefined, key: (typeof ARCHITECTURE_CHOICES)[number]['key']): string | undefined {
+  const options = ARCHITECTURE_CHOICES.find((c) => c.key === key)!.options as Record<string, { hint: string }>
+  return a?.[key] && options[a[key]!]?.hint
+}
+
 /** What the record still needs, in plain words. Empty when it's complete. */
 export function architectureGaps(a: ArchitectureRecord | undefined): string[] {
   const gaps: string[] = ARCHITECTURE_CHOICES.filter((c) => !choiceLabel(a, c.key)).map((c) => c.label.toLowerCase())

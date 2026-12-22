@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CalendarClock, CheckCircle2, FileCheck2, Lightbulb, MessageSquare, Send, ShieldAlert, Target } from 'lucide-react'
+import { Link } from 'react-router'
+import { AlertTriangle, CalendarClock, ArrowRight, CheckCircle2, FileCheck2, GraduationCap, Lightbulb, MessageSquare, Send, ShieldAlert, Target } from 'lucide-react'
 import { ActivityStatusIcon } from '@/components/status'
 import { Avatar, PersonChip } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
@@ -8,6 +9,7 @@ import { Sheet } from '@/components/ui/Dialog'
 import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { Pill } from '@/components/ui/Pill'
 import { InfoTip } from '@/components/ui/Tooltip'
+import { skillsFor } from '@/config/architectSkills'
 import { activityTemplate, dimensionDef, nextStage, roleName, stageDef } from '@/config'
 import { useStore } from '@/data/store'
 import { evidenceForActivity } from '@/domain/db'
@@ -22,7 +24,7 @@ import { toastRefusal, withImpact } from '../feedback'
 import { ApprovedBy, EvidenceActions } from '../shared/EvidenceActions'
 
 export function ActivityDrawer({ activityId, onClose }: { activityId?: string; onClose: () => void }) {
-  const { insight, openGate } = useWorkspace()
+  const { insight, openArchitecture, openGate } = useWorkspace()
   const activity = insight.bundle.activities.find((a) => a.id === activityId)
   return (
     <Sheet
@@ -32,7 +34,7 @@ export function ActivityDrawer({ activityId, onClose }: { activityId?: string; o
       title={activity?.name ?? ''}
       description={activity && <DrawerBadges activityId={activity.id} />}
     >
-      {activity && <ActivityBody key={activity.id} activityId={activity.id} openGate={() => { onClose(); openGate() }} />}
+      {activity && <ActivityBody key={activity.id} activityId={activity.id} openGate={() => { onClose(); openGate() }} openArchitecture={() => { onClose(); openArchitecture() }} />}
     </Sheet>
   )
 }
@@ -54,13 +56,14 @@ function DrawerBadges({ activityId }: { activityId: string }) {
   )
 }
 
-function ActivityBody({ activityId, openGate }: { activityId: string; openGate: () => void }) {
+function ActivityBody({ activityId, openGate, openArchitecture }: { activityId: string; openGate: () => void; openArchitecture: () => void }) {
   const { insight } = useWorkspace()
   const { bundle, readiness } = insight
   const { solution } = bundle
   const a = bundle.activities.find((x) => x.id === activityId)!
   const tpl = a.templateId ? activityTemplate(a.templateId) : undefined
   const ev = evidenceForActivity(bundle, a)
+  const skills = skillsFor(a.templateId)
   const people = useStore((s) => s.people)
   const updateActivity = useStore((s) => s.updateActivity)
   const addComment = useStore((s) => s.addComment)
@@ -218,6 +221,7 @@ function ActivityBody({ activityId, openGate }: { activityId: string; openGate: 
         <div>
           <h3 className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold"><Target className="size-4 text-fg-subtle" /> What needs to happen</h3>
           <p className="text-[13.5px] leading-relaxed text-fg-muted">{a.description}</p>
+          {a.templateId === 'ds_architecture' && <Button variant="secondary" size="sm" className="mt-2.5" onClick={openArchitecture}>Open the architecture record <ArrowRight /></Button>}
         </div>
         {tpl && (
           <>
@@ -231,6 +235,15 @@ function ActivityBody({ activityId, openGate }: { activityId: string; openGate: 
             </div>
           </>
         )}
+        {skills.length > 0 && (
+          <div>
+            <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold"><GraduationCap className="size-4 text-fg-subtle" /> Architect skills it uses</h3>
+            <ul className="grid gap-1 text-[13px] text-fg-muted">
+              {skills.map((s) => <li key={s.name}>{s.name} <span className="text-fg-subtle">· {s.domain}</span></li>)}
+            </ul>
+            <p className="mt-1.5 text-[12px] text-fg-subtle">From Anthropic's architect exam guide. <Link to="/framework#skills" className="text-accent-fg hover:underline">See all the skills</Link></p>
+          </div>
+        )}
         <div className="grid gap-2 rounded-xl bg-surface-2 p-3.5 text-[12.5px] ring-1 ring-border">
           <p className="flex items-start gap-2">
             <ShieldAlert className={cn('mt-0.5 size-3.5 shrink-0', a.blocking ? 'text-warning' : 'text-fg-faint')} />
@@ -243,7 +256,7 @@ function ActivityBody({ activityId, openGate }: { activityId: string; openGate: 
           {gap && gap.points >= 0.1 && a.status !== 'complete' && (
             <p className="flex items-start gap-2 text-fg-muted">
               <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-accent" />
-              Completing this with approved evidence adds about <b className="font-medium text-accent-fg">+{gap.points.toFixed(1)}</b> to overall readiness.
+              <span>Completing this with approved evidence adds about <b className="font-medium text-accent-fg">+{gap.points.toFixed(1)}</b> to overall readiness.</span>
             </p>
           )}
         </div>

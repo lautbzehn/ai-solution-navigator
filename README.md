@@ -124,7 +124,7 @@ Layers flow one way: UI → domain → data → AI integration. The domain is pu
 <details>
 <summary><b>Quality and security</b></summary>
 
-- **Tests:** 109 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Two Playwright tests run the demo below and the architecture record in a real browser. CI runs them, the type check, and a production build on every pull request.
+- **Tests:** 112 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Two Playwright tests run the demo below and the architecture record in a real browser. CI runs them, the type check, and a production build on every pull request.
 - **Type safety:** TypeScript in strict mode end to end, including the Worker.
 - **Server-side checks:** the store re-validates every gate decision; the UI is never trusted.
 - **Advisor guardrails** (`server/guard.ts`): only the app's own pages may call it, requests over 64 KB are refused, each visitor (an anonymous hash, never a raw IP) gets 6 questions a minute and 20 a day, and the whole site has a daily spend cap (`ADVISOR_DAILY_BUDGET_USD`, default $5) enforced in a Durable Object.

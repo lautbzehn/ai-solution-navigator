@@ -31,7 +31,7 @@ const RATIONALE_MIN = 10
     decision at this gate, the project simply moves on once every requirement is
     met, and Hold or Stop stay with the gatekeepers. The store re-validates on submit. */
 export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { insight, openActivity, goTab } = useWorkspace()
+  const { insight, openActivity, openArchitecture, goTab } = useWorkspace()
   const advanceStage = useStore((s) => s.advanceStage)
   const holdSolution = useStore((s) => s.holdSolution)
   const stopSolution = useStore((s) => s.stopSolution)
@@ -108,6 +108,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
   const jump = (c: CriterionResult) => {
     onOpenChange(false)
     if (c.activityId) openActivity(c.activityId)
+    else if (c.kind === 'architecture') openArchitecture()
     else if (c.kind === 'role') goTab('team')
     else if (c.kind === 'metric_threshold') goTab('metrics', 'ai_performance')
     else if (c.kind === 'metrics') goTab('metrics')
