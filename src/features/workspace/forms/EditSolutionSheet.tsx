@@ -7,22 +7,23 @@ import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { InfoTip } from '@/components/ui/Tooltip'
 import { isRequired, lifecycle } from '@/config'
 import { useStore } from '@/data/store'
+import { ARCHITECTURE_CHOICES, architectureIsAgreed, cleanArchitecture } from '@/domain/architecture'
 import { AI_PATTERN, RISK_TIER } from '@/domain/labels'
-import type { AIPattern, RiskTier } from '@/domain/types'
+import type { AIPattern, ArchitectureRecord, RiskTier } from '@/domain/types'
 import { hasErrors, meaningful, numeric, type Errors } from '@/domain/validation'
 import { cn } from '@/lib/cn'
 import { useForm } from '@/lib/useForm'
 import { useWorkspace } from '../context'
 import { toastRefusal, withImpact } from '../feedback'
 
-type Values = { name: string; description: string; ownerId: string; riskTier: RiskTier; businessProblem: string; targetUsers: string; desiredOutcome: string; whyAI: string; dataSources: string; aiPatterns: AIPattern[]; expectedValue: string; realizedValue: string }
+type Values = { name: string; description: string; ownerId: string; riskTier: RiskTier; businessProblem: string; targetUsers: string; desiredOutcome: string; whyAI: string; dataSources: string; aiPatterns: AIPattern[]; architecture: ArchitectureRecord; expectedValue: string; realizedValue: string }
 
 export function EditSolutionSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { insight } = useWorkspace()
   const { solution } = insight.bundle
   const people = useStore((s) => s.people)
   const updateSolution = useStore((s) => s.updateSolution)
-  const from = (): Values => ({ name: solution.name, description: solution.description, ownerId: solution.ownerId, riskTier: solution.riskTier, businessProblem: solution.businessProblem, targetUsers: solution.targetUsers, desiredOutcome: solution.desiredOutcome, whyAI: solution.whyAI, dataSources: solution.dataSources, aiPatterns: solution.aiPatterns, expectedValue: String(solution.expectedValue || ''), realizedValue: String(solution.realizedValue || '') })
+  const from = (): Values => ({ name: solution.name, description: solution.description, ownerId: solution.ownerId, riskTier: solution.riskTier, businessProblem: solution.businessProblem, targetUsers: solution.targetUsers, desiredOutcome: solution.desiredOutcome, whyAI: solution.whyAI, dataSources: solution.dataSources, aiPatterns: solution.aiPatterns, architecture: solution.architecture ?? { tradeoff: '' }, expectedValue: String(solution.expectedValue || ''), realizedValue: String(solution.realizedValue || '') })
   const { values: v, set, errors, setErrors, reset } = useForm<Values>(from())
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export function EditSolutionSheet({ open, onOpenChange }: { open: boolean; onOpe
     if (hasErrors(e)) return setErrors(e)
     const saved = withImpact(solution.id, () =>
       updateSolution(solution.id, {
-        name: v.name.trim(), description: v.description.trim(), ownerId: v.ownerId, riskTier: v.riskTier, businessProblem: v.businessProblem.trim(), targetUsers: v.targetUsers.trim(), desiredOutcome: v.desiredOutcome.trim(), whyAI: v.whyAI.trim(), dataSources: v.dataSources.trim(), aiPatterns: v.aiPatterns, expectedValue: expectedValue ?? 0, realizedValue: realizedValue ?? 0,
+        name: v.name.trim(), description: v.description.trim(), ownerId: v.ownerId, riskTier: v.riskTier, businessProblem: v.businessProblem.trim(), targetUsers: v.targetUsers.trim(), desiredOutcome: v.desiredOutcome.trim(), whyAI: v.whyAI.trim(), dataSources: v.dataSources.trim(), aiPatterns: v.aiPatterns, architecture: cleanArchitecture(v.architecture), expectedValue: expectedValue ?? 0, realizedValue: realizedValue ?? 0,
       }),
     )
     if (!toastRefusal(saved)) return
@@ -96,6 +97,22 @@ export function EditSolutionSheet({ open, onOpenChange }: { open: boolean; onOpe
           </div>
         </fieldset>
         <Field label="Data sources" optionalLabel>{(p) => <Textarea {...p} rows={2} value={v.dataSources} onChange={(e) => set('dataSources', e.target.value)} />}</Field>
+        <fieldset className="grid gap-4">
+          <legend className="mb-1.5 flex items-center gap-1 text-[12.5px] font-medium text-fg-muted">Architecture <InfoTip term="architecture" /></legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {ARCHITECTURE_CHOICES.map((c) => (
+              <Field key={c.key} label={c.label} optionalLabel hint={v.architecture[c.key] && (c.options as Record<string, { hint: string }>)[v.architecture[c.key]!]?.hint}>
+                {(p) => (
+                  <Select {...p} value={v.architecture[c.key] ?? ''} onChange={(e) => set('architecture', { ...v.architecture, [c.key]: e.target.value || undefined })}>
+                    <option value="">Not decided yet</option>
+                    {Object.entries(c.options).map(([id, o]) => <option key={id} value={id}>{o.label}</option>)}
+                  </Select>
+                )}
+              </Field>
+            ))}
+          </div>
+          <Field label="Trade-off accepted" optionalLabel hint={architectureIsAgreed(solution) ? 'Design is approved, so a new choice above is logged as a change that needs approval.' : 'What you gave up, and the risk that remains. The Design gate needs it.'}>{(p) => <Textarea {...p} rows={2} value={v.architecture.tradeoff} onChange={(e) => set('architecture', { ...v.architecture, tradeoff: e.target.value })} />}</Field>
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Expected annual value (USD)" error={errors.expectedValue}>{(p) => <Input {...p} inputMode="numeric" value={v.expectedValue} onChange={(e) => set('expectedValue', e.target.value)} placeholder="650000" />}</Field>
           <Field label="Realized annual value (USD)" error={errors.realizedValue} hint="Measured value once in production.">{(p) => <Input {...p} inputMode="numeric" value={v.realizedValue} onChange={(e) => set('realizedValue', e.target.value)} placeholder="0" />}</Field>

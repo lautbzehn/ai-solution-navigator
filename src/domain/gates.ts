@@ -1,5 +1,6 @@
 import { gateFor, isFinalStage, nextStage, roleName, stageDef } from '@/config'
 import { withUnit } from '@/lib/format'
+import { architectureGaps } from './architecture'
 import { evidenceForActivity, type SolutionBundle } from './db'
 import type { ActivityStatus, EvidenceStatus, GateDef, RiskTier, StageId } from './types'
 
@@ -13,7 +14,7 @@ import type { ActivityStatus, EvidenceStatus, GateDef, RiskTier, StageId } from 
      thresholds, risk rules). A criterion can name the risk tiers it applies to.
    The UI never just disables a button: every unmet criterion says why. */
 
-export type CriterionKind = 'activity' | 'field' | 'role' | 'metrics' | 'risks' | 'metric_threshold'
+export type CriterionKind = 'activity' | 'field' | 'role' | 'metrics' | 'risks' | 'metric_threshold' | 'architecture'
 
 export interface CriterionResult {
   id: string
@@ -124,6 +125,11 @@ export function evaluateGate(bundle: SolutionBundle, stage: StageId = bundle.sol
           met: defined >= c.minDefined,
           detail: `${defined} of ${c.minDefined} required metrics ${c.requireCurrent ? 'measured' : 'defined'}`,
         })
+        break
+      }
+      case 'architecture': {
+        const gaps = architectureGaps(solution.architecture)
+        criteria.push({ id: c.id, kind: 'architecture', label: c.label, description: c.description, met: gaps.length === 0, detail: gaps.length ? `Still open: ${gaps.join(', ')}` : 'All choices recorded' })
         break
       }
       case 'metric_threshold': {

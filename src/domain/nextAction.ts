@@ -142,6 +142,7 @@ export function nextBestAction(bundle: SolutionBundle, gate: GateResult, readine
     : top.kind === 'role' ? `Assign the missing owners (${top.detail.replace('Missing: ', '')})`
     : top.kind === 'metrics' ? 'Define success metrics with baselines and targets'
     : top.kind === 'metric_threshold' ? 'Measure the feasibility result against its threshold'
+    : top.kind === 'architecture' ? 'Record the architecture choices and their trade-off'
     : top.kind === 'field' ? `Document the ${top.label.replace(/ (documented|defined)$/i, '').toLowerCase()}`
     : top.label
   return {

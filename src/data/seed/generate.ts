@@ -4,6 +4,7 @@ import type {
   Activity,
   ActivityStatus,
   AIPattern,
+  ArchitectureRecord,
   Change,
   Comment,
   Decision,
@@ -45,6 +46,7 @@ export interface SolutionSeed {
   whyAI: string
   aiPatterns: AIPattern[]
   dataSources: string
+  architecture?: ArchitectureRecord
   expectedValue: number
   realizedValue: number
   team: [personId: string, roleId: RoleId][]
@@ -190,6 +192,7 @@ export function generateSolution(seed: SolutionSeed, now: number): Generated {
     whyAI: seed.whyAI,
     aiPatterns: seed.aiPatterns,
     dataSources: seed.dataSources,
+    architecture: seed.architecture,
     expectedValue: seed.expectedValue,
     realizedValue: seed.realizedValue,
     team: seed.team.map(([personId, roleId]) => ({ personId, roleId })),

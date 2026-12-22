@@ -19,10 +19,10 @@ function complete(db: DB, solutionId: string, templateId: string) {
 }
 
 describe('primary demo: AI Customer Support Resolution Assistant', () => {
-  test('starts in Validate at 76% readiness with the three spec blockers', () => {
+  test('starts in Validate at 80% readiness with the three spec blockers', () => {
     const i = insight(buildSeed(), 's_support')
     expect(i.bundle.solution.stage).toBe('validate')
-    expect(i.readiness.overall).toBe(76)
+    expect(i.readiness.overall).toBe(80)
     expect(i.gate.unmet.map((u) => u.label).sort()).toEqual(['Complete UAT', 'Define production monitoring plan', 'Validate human oversight in practice'])
     expect(i.next.title).toMatch(/human oversight/i)
   })

@@ -12,6 +12,7 @@ import { InfoTip } from '@/components/ui/Tooltip'
 import { stageDef } from '@/config'
 import { useStore } from '@/data/store'
 import { gateActionLabel, gateLabel } from '@/domain/gates'
+import { ARCHITECTURE_CHOICES, architectureNotes, choiceLabel } from '@/domain/architecture'
 import { AI_PATTERN, RISK_CATEGORY, SEVERITY_ORDER } from '@/domain/labels'
 import { sortUnmet } from '@/domain/nextAction'
 import { cn } from '@/lib/cn'
@@ -235,6 +236,19 @@ export function OverviewTab() {
               </div>
             </div>
             <Summary label="Data sources" value={solution.dataSources} />
+            <div className="border-t border-border pt-4 md:col-span-2">
+              <SectionLabel>Architecture</SectionLabel>
+              <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
+                {ARCHITECTURE_CHOICES.map((c) => (
+                  <div key={c.key}>
+                    <dt className="text-[12px] text-fg-subtle">{c.label}</dt>
+                    <dd className={cn('text-[13.5px]', choiceLabel(solution.architecture, c.key) ? 'text-fg' : 'text-fg-faint italic')}>{choiceLabel(solution.architecture, c.key) ?? 'Not decided yet'}</dd>
+                  </div>
+                ))}
+              </dl>
+              {solution.architecture?.tradeoff && <p className="mt-2.5 text-[13.5px] leading-relaxed text-fg"><span className="text-fg-subtle">Trade-off:</span> {solution.architecture.tradeoff}</p>}
+              {architectureNotes(solution).map((n) => <p key={n} className="mt-1.5 text-[12.5px] text-warning-fg">{n}</p>)}
+            </div>
             <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 md:col-span-2">
               <div>
                 <p className="flex items-center gap-1 text-[12px] text-fg-subtle">Expected value <InfoTip term="businessValue" /></p>

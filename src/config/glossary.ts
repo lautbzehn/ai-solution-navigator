@@ -29,6 +29,10 @@ export const GLOSSARY = {
     title: 'Evidence',
     body: 'Structured proof that work was done to the required standard: an assessment, a review, a sign-off. Someone other than its owner approves it. A completed checkbox without approved evidence does not count as full readiness.',
   },
+  architecture: {
+    title: 'Architecture record',
+    body: 'Four choices made in Design: the pattern, the model tier, where it is hosted, and what runs it, plus the trade-off accepted. The Design gate needs all of them. Changing one after Design is logged as a change that needs approval.',
+  },
   aiEvaluation: {
     title: 'AI evaluation',
     body: 'Testing the AI against defined criteria and thresholds (accuracy, unsupported claims, bias) on representative data, then at production scale during the pilot.',
