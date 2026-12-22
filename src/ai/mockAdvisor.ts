@@ -6,7 +6,7 @@ import type { AdvisorAnswer, AdvisorRecommendation, PortfolioContext, SolutionCo
    so the app is fully useful at $0 and when the API is unavailable. It
    analyzes, recommends, and explains; it never approves or changes state. */
 
-type Intent = 'next' | 'blocked' | 'gaps' | 'evidence' | 'risks' | 'stakeholder' | 'gate' | 'readiness' | 'value' | 'decisions' | 'brief' | 'lifecycle' | 'work' | 'team' | 'history' | 'case'
+type Intent = 'next' | 'blocked' | 'gaps' | 'evidence' | 'risks' | 'stakeholder' | 'gate' | 'readiness' | 'value' | 'decisions' | 'who_decides' | 'brief' | 'lifecycle' | 'work' | 'team' | 'history' | 'case'
 
 /* A star icon names its area, so the analysis never depends on guessing from the wording. */
 const AREA_INTENT: Record<SolutionArea, Intent> = {
@@ -46,6 +46,8 @@ const ROLE_KEYWORDS: [RegExp, string][] = [
 
 export function classify(question: string): { intent: Intent; role?: string } {
   const q = question.toLowerCase()
+  // Before the role and gate checks: these questions often name a stage, a role, or "the gate".
+  if (/\bwho\b.*\b(approv|decid|sign(s|ed)? ?off|say yes|gatekeeper)|\bneeds? (a |an |any )?(formal )?(decision|approval|sign-?off)\b/.test(q)) return { intent: 'who_decides' }
   const role = ROLE_KEYWORDS.find(([re]) => re.test(q))?.[1]
   if (role && /discuss|talk|meet|ask|prepare for|1:1|sync|agenda|with/.test(q)) return { intent: 'stakeholder', role }
   if (/can'?t advance|cannot advance|why can|blocking|blocked|stuck|hold(ing)? (us|me) up/.test(q)) return { intent: 'blocked' }
@@ -127,6 +129,18 @@ export function answerSolution(question: string, c: SolutionContext, area?: Advi
         summary: `You can't advance to ${c.solution.nextStage} yet: ${c.gate.unmet.length} of ${c.gate.total} gate requirements are still open. Each needs to be complete and backed by approved evidence. A checked box alone doesn't count.`,
         recommendations: c.gate.unmet.slice(0, 6).map((u, i) => fromUnmet(u, c, i === 0 && nba.activityId === u.activityId ? nba.why : undefined)),
         risksToDiscuss: riskLines(unmitigated.length ? unmitigated : openRisks.slice(0, 2)),
+      }
+    }
+
+    case 'who_decides': {
+      if (!c.solution.nextStage) return { ...blank, summary: `${c.solution.stage} has no exit gate, so there is no decision to advance. The ${c.gate.deciderRoles} can still put the project on hold or stop it.` }
+      const open = c.gate.unmet.length ? ` ${c.gate.unmet.length} of ${c.gate.total} requirements are still open first.` : ' Every requirement is met.'
+      const people = c.gate.deciders.length ? ` On this team: ${c.gate.deciders.join(', ')}.` : ' No one on this team holds one of those roles yet, so add someone in Team.'
+      return {
+        ...blank,
+        summary: c.gate.needsDecision
+          ? `The ${c.gate.deciderRoles} decides the ${c.gate.name}, and never the solution owner.${people}${open}`
+          : `No one has to approve this. At ${c.solution.riskTier} risk, the ${c.gate.name} needs no formal decision: the team moves to ${c.solution.nextStage} once the requirements are met.${open} The ${c.gate.deciderRoles} can still put the project on hold or stop it.`,
       }
     }
 

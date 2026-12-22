@@ -1,6 +1,7 @@
 import { nextStage, riskTierDef, roleName, stageDef, stageOrder } from '@/config'
 import { architectureGaps, choiceLabel } from '@/domain/architecture'
 import { evidenceForActivity } from '@/domain/db'
+import { gatekeeperPhrase, gatekeepers } from '@/domain/gatekeepers'
 import { gateLabel } from '@/domain/gates'
 import type { SolutionInsight } from '@/domain/insight'
 import { ACTIVITY_STATUS, DECISION_OUTCOME, EVIDENCE_STATUS, LIKELIHOOD, RISK_CATEGORY, RISK_STATUS, SEVERITY } from '@/domain/labels'
@@ -65,6 +66,8 @@ export function buildSolutionContext(insight: SolutionInsight, people: Person[],
       name: gate.isFinal ? 'No exit gate (final stage)' : `${gate.gate?.name ?? 'Stage gate'} (${gateLabel(solution.stage)})`,
       canAdvance: gate.canAdvance,
       needsDecision: gate.needsDecision,
+      deciderRoles: gatekeeperPhrase(solution.stage),
+      deciders: gatekeepers(solution).map((g) => withRole(g.personId)),
       met: gate.criteria.length - gate.unmet.length,
       total: gate.criteria.length,
       unmet: sortUnmet(gate.unmet).map((u) => ({ label: u.label, detail: u.detail, owner: u.ownerId ? withRole(u.ownerId) : null, activityId: u.activityId ?? null, dueDate: u.dueDate?.slice(0, 10) ?? null })),
