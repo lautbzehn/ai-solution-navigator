@@ -1,14 +1,18 @@
 import type {
   ActivityStatus,
+  AgentRuntime,
   AIPattern,
+  ArchitecturePattern,
   ChangeStatus,
   ChangeType,
   DecisionOutcome,
   DecisionType,
   EvidenceStatus,
+  HostingSurface,
   Likelihood,
   MetricCategory,
   MetricMeasurement,
+  ModelTier,
   Priority,
   RiskCategory,
   RiskStatus,
@@ -113,4 +117,35 @@ export const AI_PATTERN: Record<AIPattern, { label: string; hint: string }> = {
   decision_support: { label: 'Decision Support', hint: 'Recommend options to a human decision-maker' },
   agent: { label: 'Agent / Autonomous Action', hint: 'Takes actions on its own toward a goal' },
   other: { label: 'Other', hint: 'Something else' },
+}
+
+/* Architecture choices, simplest first where there is an order. */
+type Choice = { label: string; hint: string }
+export const ARCHITECTURE_PATTERN: Record<ArchitecturePattern, Choice> = {
+  single_call: { label: 'Single model call', hint: 'One prompt, one answer' },
+  augmented: { label: 'Model with retrieval or tools', hint: 'One model that can look things up' },
+  workflow: { label: 'Fixed workflow', hint: 'Known steps, run in an order your code controls' },
+  agent: { label: 'Agent', hint: 'The model decides its own next step' },
+  multi_agent: { label: 'Multiple agents', hint: 'A lead agent hands independent parts to others' },
+}
+export const MODEL_TIER: Record<ModelTier, Choice> = {
+  haiku: { label: 'Haiku', hint: 'High volume and low latency' },
+  sonnet: { label: 'Sonnet', hint: 'Balance of speed and intelligence' },
+  opus: { label: 'Opus', hint: 'Complex, long-running work' },
+  fable: { label: 'Fable', hint: 'The most demanding reasoning' },
+  mixed: { label: 'Mixed, routed by difficulty', hint: 'Easy cases go to a smaller model' },
+  other: { label: 'Other model', hint: 'Not a Claude model' },
+}
+export const HOSTING_SURFACE: Record<HostingSurface, Choice> = {
+  claude_api: { label: 'Claude API', hint: 'Run by Anthropic' },
+  bedrock: { label: 'Amazon Bedrock', hint: 'Run through your AWS account' },
+  google_cloud: { label: 'Google Cloud', hint: 'Run through your Google Cloud project' },
+  foundry: { label: 'Microsoft Foundry', hint: 'Run through your Azure subscription' },
+  other: { label: 'Other platform', hint: 'Another provider, or your own' },
+}
+export const AGENT_RUNTIME: Record<AgentRuntime, Choice> = {
+  messages_api: { label: 'Direct API calls', hint: 'Your code runs the loop' },
+  agent_sdk: { label: 'Agent SDK, self-hosted', hint: 'You host the agent and its state' },
+  managed_agents: { label: 'Managed agents', hint: 'The provider hosts the agent and its state' },
+  other: { label: 'Other runtime', hint: 'Something else' },
 }

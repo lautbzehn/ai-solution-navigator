@@ -96,7 +96,7 @@ export function FrameworkFlow({ selected, onSelect }: { selected: StageId; onSel
           </div>
           <p className="mt-1 text-[11.5px] leading-relaxed text-fg-subtle">
             <b className="font-semibold text-fg-muted">Grounded in recognized practice:</b> the AI system life cycle in ISO/IEC 22989, the NIST AI Risk Management Framework, and
-            Stage-Gate, where every stage ends in a decision a person makes.
+            Stage-Gate, where every stage ends in a decision a person makes. The work inside each stage is checked against the skills in Anthropic&apos;s Claude Certified Architect, Professional exam guide.
           </p>
         </div>
       </div>

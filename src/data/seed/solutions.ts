@@ -21,6 +21,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       'Issues are described in free text and map to thousands of articles. Retrieval plus generation can find and summarize the right steps far faster than keyword search; rules cannot cover the long tail.',
     aiPatterns: ['knowledge_retrieval', 'generation', 'decision_support'],
     dataSources: 'Knowledge base (4,200 articles), resolved ticket history (24 months, PII-redacted), product release notes.',
+    architecture: { pattern: 'augmented', modelTier: 'sonnet', surface: 'bedrock', runtime: 'messages_api', tradeoff: 'Bedrock keeps tickets inside our AWS account. New model features can arrive there later, and a support rep still checks every answer.' },
     expectedValue: 650_000,
     realizedValue: 0,
     team: [
@@ -129,6 +130,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
     whyAI: 'Questions are phrased countless ways and answers span many documents. Retrieval with summarization beats keyword search.',
     aiPatterns: ['knowledge_retrieval', 'generation'],
     dataSources: 'HR policy library, IT knowledge base, intranet pages.',
+    architecture: { pattern: 'augmented', modelTier: 'haiku', tradeoff: '' },
     expectedValue: 300_000,
     realizedValue: 0,
     team: [
@@ -151,6 +153,8 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       ds_oversight: { status: 'complete', evidence: 'approved' },
       ds_secpriv: { status: 'in_progress', evidence: 'draft', due: 8 },
       ds_metrics: { status: 'complete' },
+      ds_architecture: { status: 'in_progress', evidence: 'draft', due: 6 },
+      ds_access: { status: 'in_progress', evidence: 'draft', due: 9 },
       b_data_pipeline: { status: 'in_progress' },
     },
     risks: [
@@ -205,6 +209,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       a_data: { status: 'in_progress', evidence: 'draft', due: -3, comments: [{ authorId: 'p_oscar', daysAgo: 5, text: 'Historical labels are inconsistent: dispatchers disagree on 23% of a 500-case sample. We need a relabeling effort before training.' }] },
       a_feasibility: { status: 'complete', evidence: 'in_review', due: -1 },
       a_stakeholders: { status: 'complete' },
+      a_commitments: { status: 'in_progress', evidence: 'draft', due: 7 },
       a_value: { status: 'complete', evidence: 'approved', due: 6 },
       a_privacy_screen: { status: 'in_progress', evidence: 'draft', due: 9 },
       a_autonomy: {
@@ -249,6 +254,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
     whyAI: 'Summarizing unstructured conversations into structured fields is a strong fit for generative AI.',
     aiPatterns: ['generation', 'automation'],
     dataSources: 'Call transcripts, email threads, CRM opportunity records.',
+    architecture: { pattern: 'workflow', modelTier: 'sonnet', surface: 'claude_api', runtime: 'messages_api', tradeoff: 'Fixed steps are easier to test than an agent, but unusual deal formats fall back to a manual summary.' },
     expectedValue: 280_000,
     realizedValue: 0,
     team: [
@@ -276,6 +282,11 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       b_limits: { status: 'in_progress', evidence: 'draft', due: 12 },
       b_data_pipeline: { status: 'complete' },
       b_guardrails: { status: 'complete' },
+      b_prompts: { status: 'complete' },
+      b_evalset: { status: 'in_progress', evidence: 'draft', due: 9 },
+      b_reliability: { status: 'complete' },
+      b_observability: { status: 'in_progress', due: 10 },
+      b_code_review: { status: 'complete' },
       b_integration: { status: 'in_progress' },
     },
     risks: [
@@ -310,6 +321,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
     whyAI: 'Conversational help personalized to role and location beats a static checklist.',
     aiPatterns: ['knowledge_retrieval', 'generation'],
     dataSources: 'Onboarding guides, benefits documentation, role checklists.',
+    architecture: { pattern: 'augmented', modelTier: 'haiku', surface: 'claude_api', runtime: 'messages_api', tradeoff: 'The smaller model is fast and cheap. Complex HR questions are passed to a person instead of a larger model.' },
     expectedValue: 150_000,
     realizedValue: 138_000,
     team: [
@@ -387,6 +399,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       d_sponsor: { status: 'in_progress', due: 5, comments: [{ authorId: 'p_darryl', daysAgo: 2, text: 'Pitching to Michael on Friday. He asked if the AI can also "predict the incidents before they happen." Managing expectations.' }] },
       d_why_ai: { status: 'in_progress', due: 7 },
       d_baseline: { status: 'in_progress', due: 10 },
+      d_examples: { status: 'in_progress', due: 11 },
       a_feasibility: { status: 'in_progress', evidence: 'draft' },
       a_data: { status: 'in_progress', evidence: 'draft' },
       a_value: { status: 'in_progress', evidence: 'draft' },
@@ -417,6 +430,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
     whyAI: 'Anomaly detection finds unusual patterns that fixed rules miss without flooding AP with false positives.',
     aiPatterns: ['classification', 'prediction', 'decision_support'],
     dataSources: 'ERP invoice and payment history, vendor master data.',
+    architecture: { pattern: 'workflow', modelTier: 'other', surface: 'other', runtime: 'other', tradeoff: 'A trained detector scores each invoice well but explains little, so analysts review every flag before a payment is held.' },
     expectedValue: 500_000,
     realizedValue: 410_000,
     team: [
@@ -441,6 +455,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
       i_review: { status: 'complete', evidence: 'approved' },
       i_backlog: { status: 'in_progress', due: 8 },
       i_reassess: { status: 'not_started', due: 14 },
+      i_model_change: { status: 'in_progress', evidence: 'draft', due: 12 },
     },
     risks: [
       { title: 'False positives slow down vendor payments', category: 'operational', severity: 'medium', likelihood: 'possible', impact: 'Late payment penalties and vendor frustration.', mitigation: 'Tuned thresholds quarterly; SLA for AP review of flags.', ownerId: 'p_angela', status: 'mitigating' },
@@ -482,6 +497,7 @@ export const SOLUTION_SEEDS: SolutionSeed[] = [
     whyAI: 'Speech analytics and generative feedback can review 100% of calls consistently.',
     aiPatterns: ['generation', 'prediction', 'decision_support'],
     dataSources: 'Recorded sales calls and transcripts, CRM outcomes, rep performance data.',
+    architecture: { pattern: 'workflow', modelTier: 'opus', surface: 'google_cloud', runtime: 'messages_api', tradeoff: 'The larger model reads long calls better at a higher cost per call. Feedback can still be wrong, so managers review it first.' },
     expectedValue: 240_000,
     realizedValue: 0,
     team: [

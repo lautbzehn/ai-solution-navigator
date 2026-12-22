@@ -1,0 +1,87 @@
+{
+  "source": "Claude Certified Architect - Professional Exam Guide, Version 1.1, effective December 7, 2026",
+  "url": "https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946420/Claude_Certified_Architect_-_Professional_Exam_Guide_Updated_Dec_7.pdf",
+  "domains": [
+    {
+      "id": 1,
+      "name": "Solution Design and Architecture",
+      "skills": [
+        {"name": "Task Delegation Between Claude and Humans", "activities": ["a_autonomy", "ds_oversight"]},
+        {"name": "End-to-End Architecture Evaluation", "activities": ["ds_solution", "v_perf"]},
+        {"name": "Architectural Pattern Selection", "activities": ["ds_architecture"]},
+        {"name": "Orchestrator and Subagent Decomposition", "activities": ["ds_architecture", "ds_solution"]},
+        {"name": "Value-Based Architectural Decisions", "activities": ["a_value", "ds_metrics", "ds_architecture"]},
+        {"name": "Deployment Surface and Agent Runtime Selection", "activities": ["ds_architecture"]}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Claude Models, Prompting, and Context Engineering",
+      "skills": [
+        {"name": "Model Tier Selection", "activities": ["ds_architecture"]},
+        {"name": "System Prompt Diagnosis and Revision", "activities": ["b_prompts", "b_config"]},
+        {"name": "Prompting Technique Selection", "activities": ["b_prompts"]},
+        {"name": "Context Composition and Token Economics", "activities": ["b_prompts", "o_optimize"]},
+        {"name": "Cache Breakpoints and Reusable Packaging", "activities": ["b_prompts"]},
+        {"name": "Reasoning Effort and Context Lifecycle", "activities": ["b_prompts"]}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Integration",
+      "skills": [
+        {"name": "Least-Privilege Tool Configuration", "activities": ["ds_access"]},
+        {"name": "Authentication and Authorization Posture", "activities": ["ds_access", "v_security"]},
+        {"name": "Relieving the Binding Performance Constraint", "activities": ["v_perf", "o_optimize"]},
+        {"name": "Instrumentation and Monitoring Gaps", "activities": ["b_observability", "v_monitoring"]},
+        {"name": "Retrieval Architecture Selection", "activities": ["ds_solution", "b_data_pipeline"]},
+        {"name": "Connection Mechanism Selection", "activities": ["ds_solution", "b_integration"]},
+        {"name": "Progressive Discovery vs. Monolithic Context Loading", "activities": ["b_prompts"]},
+        {"name": "Production Reliability Controls", "activities": ["b_reliability"]}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Evaluation, Testing, and Optimization",
+      "skills": [
+        {"name": "Evaluation Coverage Gaps", "activities": ["ds_eval", "o_periodic_eval"]},
+        {"name": "Deriving Evaluations from Business Processes", "activities": ["d_examples", "ds_eval"]},
+        {"name": "LLM-as-Judge Design and Bias", "activities": ["b_evalset"]},
+        {"name": "Experimental Design for Configuration Comparison", "activities": ["v_eval", "o_optimize"]},
+        {"name": "Root-Cause Isolation from Logs and Traces", "activities": ["b_observability", "o_incident"]},
+        {"name": "Cost and Latency Optimization", "activities": ["o_optimize"]},
+        {"name": "Model Version Migration", "activities": ["i_model_change"]}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Governance, Safety, and Risk Management",
+      "skills": [
+        {"name": "Guardrail Placement", "activities": ["b_guardrails"]},
+        {"name": "Prompt Injection Surface and Controls", "activities": ["ds_secpriv", "b_guardrails", "v_security"]},
+        {"name": "Risk Assessment and Ranking", "activities": ["a_risk", "v_risk_review"]},
+        {"name": "Human-in-the-Loop Checkpoints", "activities": ["ds_oversight", "b_oversight_impl", "v_oversight"]},
+        {"name": "Architectural Controls for Compliance Obligations", "activities": ["a_privacy_screen", "ds_secpriv", "v_privacy"]},
+        {"name": "Bias Source Identification and Mitigation", "activities": ["ds_redteam_plan", "v_redteam"]}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Stakeholder Communication and Lifecycle Management",
+      "skills": [
+        {"name": "Unsupportable Commitments in Requirements and SLAs", "activities": ["a_commitments"]},
+        {"name": "Architecture Decision Records", "activities": ["ds_architecture"]},
+        {"name": "Operational Handoff Completeness", "activities": ["dp_handoff", "dp_support"]}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Developer Productivity and Operational Enablement",
+      "skills": [
+        {"name": "Packaging and Distributing Claude Code Workflows", "activities": [], "outOfScope": "A practice for the whole engineering organization, not a step in delivering one solution."},
+        {"name": "Agent SDK and Claude Code Configuration", "activities": [], "outOfScope": "A practice for the whole engineering organization, not a step in delivering one solution."},
+        {"name": "Accountability for AI-Generated Code", "activities": ["b_code_review"]}
+      ]
+    }
+  ]
+}

@@ -136,6 +136,7 @@ function reasonLabel(i: SolutionInsight, activityId: string | undefined, kind: s
   if (kind === 'role') return 'Missing owners'
   if (kind === 'metrics') return 'Success metrics'
   if (kind === 'field') return 'Problem framing'
+  if (kind === 'architecture') return 'Architecture choices'
   const a = i.bundle.activities.find((x) => x.id === activityId)
   if (!a) return label
   const t = a.templateId ?? ''

@@ -4,6 +4,17 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+- **An architecture record.** Each solution records its pattern, model tier, hosting platform, runtime, and the trade-off accepted. The Design gate needs all of them. Changing a choice after Design is logged as a change that needs approval. ([ADR 0007](docs/adr/0007-architecture-record-and-architect-skills_v1.0_12.22.2026.md))
+- **Twelve activities and six evidence types** for the architect's work: real examples, service levels, the architecture decision, least-privilege access, prompts and context, the evaluation set, reliability, tracing, AI-written code, operational handoff, cost tuning, and model upgrades. The lifecycle is now v1.2.0.
+- **A skill-by-skill mapping** to Anthropic's Claude Certified Architect, Professional exam guide, checked by a test. ([Audit](docs/architect-skills-audit_v1.0_12.22.2026.md))
+- Two Help answers on the architecture record and the exam guide.
+
+### Changed
+- Deciding what the AI may do on its own now applies at every risk tier, and guardrails block the Build gate for Moderate risk too.
+- Customer Support's demo readiness is 80%, up from 76%, because its earlier stages now include more approved work.
+- Saved demo data starts fresh once, because its shape changed.
+
 ### Changed
 - **The visit counter recognises a return visit.** The portfolio sets one more cookie, `if-id`, a random number so someone who comes back on another day is counted as the same person (never in the EU, the UK or Switzerland, nor with Global Privacy Control). Help's "Is my visit counted?" explains both cookies. `public/insights.js` stays an exact copy of the portfolio's.
 - **The visit-count opt-out now sticks.** Opening a page with `?ignore-me` asks the portfolio for one cookie, `if-insights`, that keeps that browser out of the count on every icarianforge.com site for 13 months; a value saved by the page alone was wiped by some phone browsers after a week. Help's "Is my visit counted?" says so. `public/insights.js` stays an exact copy of the portfolio's.

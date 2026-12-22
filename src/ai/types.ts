@@ -71,6 +71,8 @@ export interface SolutionContext {
     businessProblem: string
     desiredOutcome: string
     targetUsers: string
+    /** The recorded architecture choices, and what is still undecided. */
+    architecture: { pattern: string | null; modelTier: string | null; hostingPlatform: string | null; runtime: string | null; tradeoff: string; stillOpen: string[] }
     expectedAnnualValueUsd: number
     realizedAnnualValueUsd: number
     daysInStage: number

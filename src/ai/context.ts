@@ -1,4 +1,5 @@
 import { nextStage, riskTierDef, roleName, stageDef, stageOrder } from '@/config'
+import { architectureGaps, choiceLabel } from '@/domain/architecture'
 import { evidenceForActivity } from '@/domain/db'
 import { gateLabel } from '@/domain/gates'
 import type { SolutionInsight } from '@/domain/insight'
@@ -40,6 +41,14 @@ export function buildSolutionContext(insight: SolutionInsight, people: Person[],
       businessProblem: solution.businessProblem,
       desiredOutcome: solution.desiredOutcome,
       targetUsers: solution.targetUsers,
+      architecture: {
+        pattern: choiceLabel(solution.architecture, 'pattern') ?? null,
+        modelTier: choiceLabel(solution.architecture, 'modelTier') ?? null,
+        hostingPlatform: choiceLabel(solution.architecture, 'surface') ?? null,
+        runtime: choiceLabel(solution.architecture, 'runtime') ?? null,
+        tradeoff: solution.architecture?.tradeoff ?? '',
+        stillOpen: architectureGaps(solution.architecture),
+      },
       expectedAnnualValueUsd: solution.expectedValue,
       realizedAnnualValueUsd: solution.realizedValue,
       daysInStage: visit ? Math.round((now - new Date(visit.enteredAt).getTime()) / DAY) : 0,

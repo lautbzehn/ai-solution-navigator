@@ -87,6 +87,8 @@ export type GateCriterionDef =
   | { id: string; type: 'role'; roles: RoleId[]; label: string; description: string }
   | { id: string; type: 'metrics'; minDefined: number; requireCurrent?: boolean; label: string; description: string }
   | { id: string; type: 'risks'; rule: 'no_unmitigated_high'; label: string; description: string }
+  /** Every architecture choice is made and its trade-off written down. */
+  | { id: string; type: 'architecture'; label: string; description: string }
   /** A measured result must meet its target. Applies only to the risk tiers listed. */
   | { id: string; type: 'metric_threshold'; metricKey: MetricKey; comparator: 'gte' | 'lte'; tiers: RiskTier[]; label: string; description: string }
 
@@ -143,6 +145,24 @@ export type AIPattern =
   | 'agent'
   | 'other'
 
+/** How much the model decides for itself, simplest first. */
+export type ArchitecturePattern = 'single_call' | 'augmented' | 'workflow' | 'agent' | 'multi_agent'
+export type ModelTier = 'haiku' | 'sonnet' | 'opus' | 'fable' | 'mixed' | 'other'
+/** Where model requests are processed, which settles data residency and feature availability. */
+export type HostingSurface = 'claude_api' | 'bedrock' | 'google_cloud' | 'foundry' | 'other'
+/** Who runs the loop around the model, and so who owns session state. */
+export type AgentRuntime = 'messages_api' | 'agent_sdk' | 'managed_agents' | 'other'
+
+/** The architecture decision for a solution. Choices stay empty until the team makes them. */
+export interface ArchitectureRecord {
+  pattern?: ArchitecturePattern
+  modelTier?: ModelTier
+  surface?: HostingSurface
+  runtime?: AgentRuntime
+  /** What was given up, and the risk that remains. */
+  tradeoff: string
+}
+
 export interface TeamMember {
   personId: string
   roleId: RoleId
@@ -170,6 +190,8 @@ export interface Solution {
   whyAI: string
   aiPatterns: AIPattern[]
   dataSources: string
+  /** Decided in Design. Absent until the team records a choice. */
+  architecture?: ArchitectureRecord
   /** Expected annual value in USD. */
   expectedValue: number
   /** Realized annualized value in USD (production solutions). */

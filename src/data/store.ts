@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_WEIGHTS, nextStage, stageDef } from '@/config'
+import { architectureChanges, architectureIsAgreed, architectureSummary } from '@/domain/architecture'
 import { bundleFor, uid, type DB, type Weights } from '@/domain/db'
 import { evaluateGate, type CriterionResult } from '@/domain/gates'
 import { canDecideGate, gatekeeperPhrase, stateOf } from '@/domain/gatekeepers'
@@ -304,6 +305,7 @@ export const useStore = create<Store>()(
             { key: 'desiredOutcome' },
             { key: 'whyAI' },
             { key: 'dataSources' },
+            { key: 'architecture', label: (v) => architectureSummary(v as Solution['architecture']) },
             { key: 'expectedValue', label: (v) => `$${Number(v).toLocaleString()}` },
             { key: 'realizedValue', label: (v) => `$${Number(v).toLocaleString()}` },
             { key: 'riskTier', label: (v) => RISK_TIER[v as Solution['riskTier']] },
@@ -335,6 +337,25 @@ export const useStore = create<Store>()(
                 status: 'proposed',
               },
               ...s.changes,
+            ]
+          }
+          // The architecture is agreed at the Design gate, so a new choice after it is a change to approve.
+          const swapped = architectureIsAgreed(before) ? architectureChanges(before.architecture, after.architecture) : []
+          if (swapped.length) {
+            const modelOnly = swapped.length === 1 && before.architecture?.modelTier !== after.architecture?.modelTier
+            partial.changes = [
+              {
+                id: uid('chg'),
+                solutionId: id,
+                date: nowIso(),
+                type: modelOnly ? 'model' : 'workflow',
+                description: `Architecture changed. ${swapped.join('; ')}`,
+                ownerId: CURRENT_USER_ID,
+                impact: 'Update the decision record, re-run the evaluation set, and re-assess risk before release.',
+                approvalRequired: true,
+                status: 'proposed',
+              },
+              ...(partial.changes ?? s.changes),
             ]
           }
           commit(partial, entries, id)
@@ -671,7 +692,7 @@ export const useStore = create<Store>()(
     },
     {
       name: 'ai-solution-navigator',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: (s) => ({
         people: s.people,
