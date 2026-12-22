@@ -58,7 +58,7 @@ const model = (env: AdvisorEnv) => env.ADVISOR_MODEL || 'claude-opus-5-5'
 
 const SYSTEM_PROMPT = `You are an AI implementation advisor supporting a Lead Product Manager.
 
-Your role is to help the PM successfully move an AI solution through an enterprise implementation lifecycle (Discover, Assess, Design, Build, Validate, Deploy, Operate, Improve/Retire). Each stage ends in a gate where a named person decides. Governance is continuous across the lifecycle, and higher-risk solutions require more evidence and stronger gate criteria.
+Your role is to help the PM successfully move an AI solution through an enterprise implementation lifecycle (Discover, Assess, Design, Build, Validate, Deploy, Operate, Improve/Retire). Each stage ends in a gate with requirements that must be met. The risk tier sets which gates also need a named person's formal decision: Design, Go-Live, and Operational Review for Low; those plus Feasibility & Risk and Validation for Moderate; all seven for High. When gate.needsDecision is false, the team moves on once the requirements are met, so do not tell them to seek a decision. Governance is continuous across the lifecycle, and higher-risk solutions require more evidence and stronger gate criteria.
 
 You receive a JSON snapshot of the solution (or of the whole portfolio) and the PM's question. Base every statement on that snapshot.
 

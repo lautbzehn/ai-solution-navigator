@@ -28,7 +28,7 @@
 
 **The problem.** AI pilots go well, then stall somewhere between *"this works"* and *"this is live."* Nobody is quite sure what stage a project is in, what proof is still missing, or whose turn it is. Projects get waved through because someone said the work was done, while the evidence is still sitting in an email.
 
-**What the Navigator does.** It's the product manager's workspace for an enterprise AI rollout. For every AI initiative at once, it shows **where it stands, what's next, who owns it, what proof is missing, and whether it's really ready.** Each project moves through eight stages, and each stage ends in a gate where a named person decides: **Go**, **Hold**, or **Stop**.
+**What the Navigator does.** It's the product manager's workspace for an enterprise AI rollout. For every AI initiative at once, it shows **where it stands, what's next, who owns it, what proof is missing, and whether it's really ready.** Each project moves through eight stages, and each stage ends in a gate with proof to show. At the gates its risk calls for, a named person decides: **Go**, **Hold**, or **Stop**.
 
 **Why it's credible.** The lifecycle follows recognized practice rather than inventing its own: the AI system life cycle in **ISO/IEC 22989**, the **NIST AI Risk Management Framework**, and **Stage-Gate** decision points. The work inside each stage is checked against the skills in Anthropic's **Claude Certified Architect, Professional** exam guide ([mapping](docs/architect-skills-audit_v1.0_12.22.2026.md)). The product manager's view sits on top.
 
@@ -49,7 +49,7 @@
 | **"Done" means done** | A box ticked without signed-off proof doesn't count. | Gate criteria require approved evidence, not just completed tasks. |
 | **The right person decides** | Gates can't be rubber-stamped by the person running the project. | Each gate names its gatekeeper roles; the solution owner is excluded (separation of duties). |
 | **Go, Hold, or Stop** | Pausing or stopping early is a valid outcome, not a failure. | Holds keep every bit of progress; stops keep the record and the reason. Every call is logged. |
-| **Rigor scales with risk** | Small, low-risk helpers stay light; high-risk systems get more care. | Changing the risk tier reshapes the plan: a high-risk solution picks up 25 extra controls. |
+| **Rigor scales with risk** | Small, low-risk helpers stay light; high-risk systems get more care. | Changing the risk tier reshapes the plan: a high-risk solution picks up 25 extra controls and needs seven formal decisions instead of three. |
 | **A score that tells you what to do** | Readiness comes with its why, its gaps, and the next move. | Seven weighted dimensions, including the ones that get skipped, like adoption. |
 | **The AI advises, people decide** | The built-in advisor explains and recommends; it never approves. | Live Claude behind rate limits and a daily budget, with a free deterministic fallback. |
 | **One methodology file** | Every company's process is a little different. | Stages, activities, evidence, gates, roles, and weights live in [`lifecycle.json`](src/config/lifecycle.json), not in code. |
@@ -76,15 +76,17 @@ flowchart TB
 
 Live solutions loop back: a material change (a new model, data, audience, or level of autonomy) re-enters the lifecycle at Assess.
 
-| Gate | Decided by | Maps to ISO/IEC 22989 |
-|---|---|---|
-| Opportunity | Executive Sponsor or Business Owner | Inception |
-| Feasibility & Risk | Executive Sponsor or Governance / Risk | Inception |
-| Design | Executive Sponsor or AI / Solution Architect | Design and development |
-| Build | AI / Solution Architect or QA / Evaluation | Design and development |
-| Validation | Executive Sponsor or Governance / Risk | Verification and validation |
-| Go-Live | Executive Sponsor or Operations | Deployment |
-| Operational Review | Executive Sponsor or Business Owner | Operation and monitoring, re-evaluation |
+The requirements apply at every gate. The risk tier sets which gates also need a person's decision, so a low-risk helper stops for three and a high-risk system for all seven. At the others, the project moves on once the requirements are met.
+
+| Gate | Decided by | Needs a decision for | Maps to ISO/IEC 22989 |
+|---|---|---|---|
+| Opportunity | Executive Sponsor or Business Owner | High | Inception |
+| Feasibility & Risk | Executive Sponsor or Governance / Risk | Moderate, High | Inception |
+| Design | Executive Sponsor or AI / Solution Architect | All | Design and development |
+| Build | AI / Solution Architect or QA / Evaluation | High | Design and development |
+| Validation | Executive Sponsor or Governance / Risk | Moderate, High | Verification and validation |
+| Go-Live | Executive Sponsor or Operations | All | Deployment |
+| Operational Review | Executive Sponsor or Business Owner | All | Operation and monitoring, re-evaluation |
 
 ## Try it in five minutes
 
@@ -122,7 +124,7 @@ Layers flow one way: UI → domain → data → AI integration. The domain is pu
 <details>
 <summary><b>Quality and security</b></summary>
 
-- **Tests:** 97 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Two Playwright tests run the demo below and the architecture record in a real browser. CI runs them, the type check, and a production build on every pull request.
+- **Tests:** 105 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Two Playwright tests run the demo below and the architecture record in a real browser. CI runs them, the type check, and a production build on every pull request.
 - **Type safety:** TypeScript in strict mode end to end, including the Worker.
 - **Server-side checks:** the store re-validates every gate decision; the UI is never trusted.
 - **Advisor guardrails** (`server/guard.ts`): only the app's own pages may call it, requests over 64 KB are refused, each visitor (an anonymous hash, never a raw IP) gets 6 questions a minute and 20 a day, and the whole site has a daily spend cap (`ADVISOR_DAILY_BUDGET_USD`, default $5) enforced in a Durable Object.

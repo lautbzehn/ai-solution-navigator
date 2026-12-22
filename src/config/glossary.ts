@@ -19,11 +19,11 @@ export const GLOSSARY = {
   },
   gate: {
     title: 'Gate criteria',
-    body: 'The requirements that must be met before a solution can move to the next stage. Blocking activities need to be complete and backed by approved evidence.',
+    body: 'The requirements that must be met before a solution can move to the next stage. Blocking activities need to be complete and backed by approved evidence. The risk tier sets which gates also need a person to decide.',
   },
   gatekeeper: {
     title: 'Gatekeepers and decisions',
-    body: 'Each gate names the roles allowed to decide it, such as the Executive Sponsor or Governance / Risk. A gatekeeper chooses Go (advance), Hold (pause with progress kept) or Stop (end the project). The solution owner never decides their own gate.',
+    body: 'Each gate names the roles allowed to decide it, such as the Executive Sponsor or Governance / Risk. A gatekeeper chooses Go (advance), Hold (pause with progress kept) or Stop (end the project). The solution owner never decides their own gate. Low risk needs three formal decisions, Moderate five, and High all seven.',
   },
   evidence: {
     title: 'Evidence',

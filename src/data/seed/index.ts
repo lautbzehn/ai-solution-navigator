@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHTS, stageOrder, STAGE_IDS } from '@/config'
+import { DEFAULT_WEIGHTS, needsDecision, stageOrder, STAGE_IDS } from '@/config'
 import { bundleFor, type DB } from '@/domain/db'
 import { computeReadiness } from '@/domain/readiness'
 import type { AuditEntry, GateAttempt, ReadinessSnapshot } from '@/domain/types'
@@ -42,11 +42,11 @@ export function buildSeed(now = Date.now()): DB {
   return db
 }
 
-/** One Go per completed stage, plus a few earlier Hold calls where a gatekeeper sent the work back. */
+/** One Go per gate a gatekeeper had to decide, plus a few earlier Hold calls where a gatekeeper sent the work back. */
 function seedGateAttempts(db: DB): GateAttempt[] {
   const out: GateAttempt[] = []
   const failures: Record<string, { stage: string; daysBefore: number; blockers: string[] }[]> = {
-    s_support: [{ stage: 'build', daysBefore: 4, blockers: ['Prepare test plan', 'Document known limitations'] }],
+    s_support: [{ stage: 'design', daysBefore: 4, blockers: ['Define evaluation approach', 'Design human oversight approach'] }],
     s_coach: [
       { stage: 'design', daysBefore: 6, blockers: ['Plan expanded evaluation (adversarial and bias)'] },
       { stage: 'build', daysBefore: 3, blockers: ['Implement human review and override controls'] },
@@ -56,7 +56,7 @@ function seedGateAttempts(db: DB): GateAttempt[] {
   }
   for (const s of db.solutions) {
     for (const visit of s.stageHistory) {
-      if (!visit.exitedAt) continue
+      if (!visit.exitedAt || !needsDecision(visit.stage, s.riskTier)) continue
       const exit = new Date(visit.exitedAt).getTime()
       for (const f of failures[s.id] ?? []) {
         if (f.stage !== visit.stage) continue
@@ -115,7 +115,6 @@ function seedAudit(db: DB, now: number): AuditEntry[] {
     { ts: iso(10, 10), actorId: 'p_dwight', solutionId: 's_support', action: 'status_changed', entityType: 'activity', entityId: 's_support__v_security', entityName: 'Complete security review', field: 'status', from: 'In Progress', to: 'Complete' },
     { ts: iso(13, 15), actorId: 'p_holly', solutionId: 's_support', action: 'status_changed', entityType: 'activity', entityId: 's_support__v_eval', entityName: 'Run evaluation and document results', field: 'status', from: 'Complete', to: 'In Progress' },
     { ts: iso(11, 15), actorId: 'p_holly', solutionId: 's_support', action: 'status_changed', entityType: 'activity', entityId: 's_support__v_eval', entityName: 'Run evaluation and document results', field: 'status', from: 'In Progress', to: 'Complete' },
-    { ts: iso(16, 9), actorId: 'p_michael', solutionId: 's_support', action: 'advanced', entityType: 'solution', entityId: 's_support', entityName: 'AI Customer Support Resolution Assistant', field: 'stage', from: 'Build', to: 'Validate' },
     { ts: iso(3, 10), actorId: 'p_toby', solutionId: 's_classifier', action: 'commented', entityType: 'activity', entityId: 's_classifier__a_autonomy', entityName: name('s_classifier__a_autonomy') },
     { ts: iso(4, 12), actorId: 'p_ryan', solutionId: 's_classifier', action: 'status_changed', entityType: 'activity', entityId: 's_classifier__a_autonomy', entityName: name('s_classifier__a_autonomy'), field: 'status', from: 'In Progress', to: 'Blocked' },
     { ts: iso(5, 11), actorId: 'p_oscar', solutionId: 's_classifier', action: 'commented', entityType: 'activity', entityId: 's_classifier__a_data', entityName: name('s_classifier__a_data') },
@@ -128,12 +127,13 @@ function seedAudit(db: DB, now: number): AuditEntry[] {
     { ts: iso(2, 15), actorId: 'p_darryl', solutionId: 's_incident', action: 'commented', entityType: 'activity', entityId: 's_incident__d_sponsor', entityName: name('s_incident__d_sponsor') },
     { ts: iso(9, 11), actorId: CURRENT_USER_ID, solutionId: 's_incident', action: 'created', entityType: 'solution', entityId: 's_incident', entityName: 'AI Incident Triage Assistant' },
   ]
-  // Stage advancement history for everything else.
+  // Stage history: the sponsor's decision where the risk tier needs one, otherwise the owner moving on.
   for (const s of db.solutions) {
     for (const v of s.stageHistory) {
-      if (!v.exitedAt || (s.id === 's_support' && v.stage === 'build')) continue
+      if (!v.exitedAt) continue
+      const decided = needsDecision(v.stage, s.riskTier)
       const next = STAGE_IDS[stageOrder(v.stage) + 1]
-      entries.push({ ts: v.exitedAt, actorId: 'p_michael', solutionId: s.id, action: 'advanced', entityType: 'solution', entityId: s.id, entityName: s.name, field: 'stage', from: cap(v.stage), to: cap(next) })
+      entries.push({ ts: v.exitedAt, actorId: decided ? 'p_michael' : s.ownerId, solutionId: s.id, action: 'advanced', entityType: 'solution', entityId: s.id, entityName: s.name, field: decided ? 'stage' : 'stage_no_decision', from: cap(v.stage), to: cap(next) })
     }
   }
   return entries

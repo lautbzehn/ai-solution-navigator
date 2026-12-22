@@ -47,7 +47,7 @@ Because the domain is plain TypeScript, the core rules are tested without render
 
 ## The methodology as configuration
 
-`src/config/lifecycle.json` (v1.2.0) defines:
+`src/config/lifecycle.json` (v1.3.0) defines:
 
 - **8 stages** in 3 phases (Plan, Deliver, Run), each with a purpose, typical duration, and expected readiness.
 - **7 gates**, one at the end of every stage except the last, each with explicit criteria and its **gatekeeper roles**. A criterion is a documented field, an assigned role, defined metrics, a risk rule, a complete architecture record, or a measured result against a threshold (`metric_threshold`).
@@ -76,6 +76,7 @@ sequenceDiagram
 - **Measured thresholds:** a `metric_threshold` criterion compares a metric's measured value with the target the team set beforehand, and applies only to the risk tiers it names. The Feasibility & Risk Gate uses one: for Moderate and High risk, the spike's measured result on sample data must meet its threshold.
 - **Architecture record:** the Design Gate needs the pattern, model tier, hosting platform, runtime, and accepted trade-off (`src/domain/architecture.ts`). After Design, the store logs a changed choice as a change that needs approval. See [ADR 0007](adr/0007-architecture-record-and-architect-skills_v1.0_12.22.2026.md).
 - **Blocked gates put fixing first:** while a gate is blocked, the review's main button is "Resolve next blocker". Opening a gate to look logs nothing; only a gatekeeper's Go, Hold, or Stop is recorded, and gate pass rate counts those decisions alone.
+- **Decisions scale with risk:** the requirements apply at every gate, and each gate's `decisionTiers` sets where a gatekeeper must also decide: 3 gates for Low, 5 for Moderate, 7 for High. Elsewhere the project moves on once the requirements are met, and only the move is logged. See [ADR 0008](adr/0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md).
 - **Decision rights:** only a team member holding one of the gate's gatekeeper roles may decide, and never the solution owner. See [ADR 0005](adr/0005-gatekeepers-go-hold-stop_v1.0_10.11.2026.md).
 - **Lifecycle state:** `active`, `on_hold`, or `stopped`, kept separate from health so a deliberate pause never reads as a problem. Stopped solutions leave portfolio totals; held ones leave Needs attention.
 - **Audit:** every change records who, what, from, and to.
@@ -133,8 +134,8 @@ See [SECURITY.md](../SECURITY.md). In short: no secrets in the repository, serve
 
 ## Testing and delivery
 
-- **97 Vitest tests:** domain rules, the architecture record and architect skill mapping, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store rules, gatekeepers and decisions, advisor areas, the sidebar memory, saved-data validation, tour placement, and server guardrails.
-- **Two Playwright tests** run in Chromium against the production build. `e2e/architecture.e2e.ts` records an architecture until the Design gate accepts it. `e2e/demo.e2e.ts` runs the README demo in Chromium against the production build: submit Erin's UAT Sign-off for review, approve it as Dwight, finish the activity, and see the gate go from 3 open to 2.
+- **105 Vitest tests:** domain rules, the architecture record and architect skill mapping, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store rules, gatekeepers and decisions, advisor areas, the sidebar memory, saved-data validation, tour placement, and server guardrails.
+- **Three Playwright tests** run in Chromium against the production build. `e2e/decisions.e2e.ts` moves a Moderate project past a gate that needs no decision. `e2e/architecture.e2e.ts` records an architecture until the Design gate accepts it. `e2e/demo.e2e.ts` runs the README demo in Chromium against the production build: submit Erin's UAT Sign-off for review, approve it as Dwight, finish the activity, and see the gate go from 3 open to 2.
 - **CI** ([`ci.yml`](../.github/workflows/ci.yml)) has three jobs. "Test and build" and "End-to-end" run on every pull request. On every merge to `main`, the deploy job waits for both, deploys to Cloudflare with the repository's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets, and then confirms the live site serves the new build.
 - **Dependabot** keeps npm packages and GitHub Actions current.
 

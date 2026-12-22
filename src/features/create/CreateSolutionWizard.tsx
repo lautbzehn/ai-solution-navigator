@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Dialog'
 import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { InfoTip } from '@/components/ui/Tooltip'
-import { riskBasedControls, riskTierDef } from '@/config'
+import { decisionGateNames, decisionGates, riskBasedControls, riskTierDef } from '@/config'
 import { useStore } from '@/data/store'
 import { CURRENT_USER_ID } from '@/data/seed/people'
 import { useUI } from '@/data/ui'
@@ -286,7 +286,7 @@ function TierBox({ enough, rec, tier, children }: { enough: boolean; rec: { tier
         </ul>
       </div>
       {children}
-      <p className="text-[12.5px] text-fg-subtle">{RISK_TIER[tier]} risk applies <span className="font-medium text-fg-muted">{riskBasedControls(tier).length} additional controls</span> beyond the core lifecycle.</p>
+      <p className="text-[12.5px] text-fg-subtle">{RISK_TIER[tier]} risk applies <span className="font-medium text-fg-muted">{riskBasedControls(tier).length} additional controls</span> beyond the core lifecycle, and needs <span className="font-medium text-fg-muted">{decisionGates(tier).length} formal gate decisions</span>: {decisionGateNames(tier)}.</p>
     </div>
   )
 }

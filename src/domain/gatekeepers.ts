@@ -1,10 +1,11 @@
 import { gateFor, roleName } from '@/config'
-import type { LifecycleState, RoleId, Solution, StageId } from './types'
+import type { GateAttempt, LifecycleState, RoleId, Solution, StageId } from './types'
 
 /* Stage-Gate decision rights. Each gate names its gatekeepers (roles) in the
    methodology file. Only a team member holding one of those roles may decide the
    gate, Go, Hold or Stop, and the solution's own owner never decides their own
-   gate (separation of duties). The final stage has no exit gate, so its holds
+   gate (separation of duties). The risk tier sets which gates need a decision at
+   all; at the others a gatekeeper can still hold or stop. The final stage has no exit gate, so its holds
    and stops fall back to the sponsor or business owner. */
 
 const FALLBACK_ROLES: RoleId[] = ['executive_sponsor', 'business_owner']
@@ -39,4 +40,16 @@ export const canDecideGate = (solution: Pick<Solution, 'team' | 'ownerId' | 'sta
 export const gatekeeperPhrase = (stage: StageId) => {
   const names = approverRoleNames(stage)
   return names.length <= 1 ? (names[0] ?? 'a gatekeeper') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
+}
+
+/** Stages passed since the last gatekeeper decision, so whoever decides next can see what no one has decided yet. */
+export function stagesWithoutDecision(solution: Pick<Solution, 'id' | 'stageHistory'>, attempts: GateAttempt[]): StageId[] {
+  const decided = new Set(attempts.filter((a) => a.solutionId === solution.id && a.passed).map((a) => a.stage))
+  const out: StageId[] = []
+  for (const v of solution.stageHistory) {
+    if (!v.exitedAt) continue
+    if (decided.has(v.stage)) out.length = 0
+    else out.push(v.stage)
+  }
+  return out
 }

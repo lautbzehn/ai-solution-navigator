@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Pill } from '@/components/ui/Pill'
 import { InfoTip, Tip } from '@/components/ui/Tooltip'
-import { DEFAULT_WEIGHTS, DIMENSIONS, evidenceTemplate, gateFor, lifecycle, riskBasedControls, roleName, STAGES } from '@/config'
+import { decisionGateNames, decisionGates, DEFAULT_WEIGHTS, DIMENSIONS, evidenceTemplate, gateFor, lifecycle, riskBasedControls, roleName, STAGES } from '@/config'
 import { useStore } from '@/data/store'
 import { gatekeeperPhrase } from '@/domain/gatekeepers'
-import { tiersPhrase } from '@/domain/labels'
+import { decisionNote, tiersPhrase } from '@/domain/labels'
 import type { DimensionId, RiskTier, StageId } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { FrameworkFlow } from './FrameworkFlow'
@@ -48,7 +48,7 @@ export function FrameworkPage() {
 
       <SectionStack>
         <Section {...sections.bind('stages')} hue="blue" icon={<Layers />} title="Stages and gates" summary={`${STAGES.length} stages · ${gates} gates · ${lifecycle.activityTemplates.length} activity templates. Pick a stage to see its work and exit criteria.`}>
-          <p className="mb-3 flex items-center gap-1.5 text-[13px] text-fg-subtle">Every solution moves through the same stages; each one ends in a gate. <InfoTip term="lifecycle" /></p>
+          <p className="mb-3 flex items-center gap-1.5 text-[13px] text-fg-subtle">Every solution moves through the same stages; each one ends in a gate, and the risk tier sets which gates need a person's decision. <InfoTip term="lifecycle" /></p>
           <div className="-mx-1 mb-4 overflow-x-auto px-1">
             <div className="flex min-w-[760px] gap-1.5" role="tablist" aria-label="Lifecycle stage">
               {STAGES.map((s, i) => (
@@ -108,7 +108,7 @@ export function FrameworkPage() {
               <CardBody className="grid gap-3 text-[12.5px]">
                 {gate && (
                   <>
-                    <p className="flex items-start gap-1.5 rounded-lg bg-surface-2 px-2.5 py-2 text-fg-muted ring-1 ring-border"><UserCheck className="mt-0.5 size-3.5 shrink-0 text-accent" /><span><span className="font-semibold text-fg">Decided by</span> the {gatekeeperPhrase(def.id)}: Go, Hold or Stop. Never the solution owner. <InfoTip term="gatekeeper" /></span></p>
+                    <p className="flex items-start gap-1.5 rounded-lg bg-surface-2 px-2.5 py-2 text-fg-muted ring-1 ring-border"><UserCheck className="mt-0.5 size-3.5 shrink-0 text-accent" /><span><span className="font-semibold text-fg">Decided by</span> the {gatekeeperPhrase(def.id)}: Go, Hold or Stop. Never the solution owner. {decisionNote(gate.decisionTiers)}{gate.decisionTiers.length < 3 && ' Otherwise the project moves on once the requirements are met.'} <InfoTip term="gatekeeper" /></span></p>
                     <p className="text-fg-muted">To exit {def.name}, every activity marked as blocking for the solution's risk tier must be complete with approved evidence, plus:</p>
                     {gate.criteria.length ? (
                       <ul className="grid gap-1.5">
@@ -132,7 +132,7 @@ export function FrameworkPage() {
           </div>
         </Section>
 
-        <Section {...sections.bind('tiers')} hue="pink" icon={<Scale />} title="Risk tiers" summary={`Low, Moderate, and High. Higher risk adds controls (High adds ${highExtra}) and stronger gate criteria.`}>
+        <Section {...sections.bind('tiers')} hue="pink" icon={<Scale />} title="Risk tiers" summary={`Low, Moderate, and High. Higher risk adds controls (High adds ${highExtra}), stronger gate criteria, and more formal decisions.`}>
           <p className="mb-3 flex items-center gap-1.5 text-[13px] text-fg-subtle">Changing a solution's tier reshapes its plan automatically. <InfoTip term="riskTier" /></p>
           <div className="grid gap-3 md:grid-cols-3">
             {lifecycle.riskTiers.map((t) => {
@@ -143,6 +143,7 @@ export function FrameworkPage() {
                   <div className="flex items-center justify-between"><RiskPill tier={t.id} /><span className="text-[12px] text-fg-subtle tabular">{blocking} gate activities</span></div>
                   <p className="mt-2.5 text-[13px] font-medium text-fg">{t.summary}</p>
                   <p className="mt-1 text-[12.5px] leading-relaxed text-fg-subtle">{t.description}</p>
+                  <p className="mt-3 text-[12.5px] text-fg-muted"><span className="font-medium text-fg">{decisionGates(t.id).length} formal decisions:</span> {decisionGateNames(t.id)}</p>
                   <p className="mt-3 text-[11px] font-semibold tracking-[0.06em] text-fg-subtle uppercase">{extra.length ? `Adds ${extra.length} controls` : 'Core controls only'}</p>
                   {extra.length > 0 && <ul className="mt-1.5 grid gap-1 text-[12px] text-fg-muted">{extra.map((a) => <li key={a.id} className="flex gap-2"><span className="text-fg-faint">+</span>{a.name}</li>)}</ul>}
                 </Card>

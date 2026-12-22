@@ -65,7 +65,7 @@ const SEV_RANK: Record<string, number> = { Critical: 4, High: 3, Medium: 2, Low:
 function gateOutlook(c: SolutionContext) {
   if (!c.solution.nextStage) return `${c.solution.name} is in ${c.solution.stage}, the final continuous stage. Focus on improvement, value, and retirement criteria.`
   const pace = c.solution.daysInStage > c.solution.typicalDaysInStage ? ` It has been in ${c.solution.stage} ${c.solution.daysInStage} days, longer than the typical ${c.solution.typicalDaysInStage}.` : ` ${c.solution.daysInStage} days in ${c.solution.stage} so far (typical ${c.solution.typicalDaysInStage}).`
-  if (c.gate.canAdvance) return `All ${c.gate.total} requirements for the ${c.gate.name} are met. The sponsor can record the gate decision now.${pace}`
+  if (c.gate.canAdvance) return `All ${c.gate.total} requirements for the ${c.gate.name} are met. ${c.gate.needsDecision ? 'The sponsor can record the gate decision now.' : `No formal decision is needed at this risk tier, so the team can move to ${c.solution.nextStage}.`}${pace}`
   return `${c.gate.met} of ${c.gate.total} requirements met for the ${c.gate.name}. Still open: ${c.gate.unmet.map((u) => u.label).join('; ')}.${pace}`
 }
 
@@ -119,6 +119,7 @@ export function answerSolution(question: string, c: SolutionContext, area?: Advi
   switch (intent) {
     case 'blocked': {
       if (!c.solution.nextStage) return { ...blank, summary: `${c.solution.name} is in ${c.solution.stage}, which has no exit gate. Nothing is blocking advancement.` }
+      if (c.gate.canAdvance && !c.gate.needsDecision) return { ...blank, summary: `Nothing is blocking. All ${c.gate.total} requirements for the ${c.gate.name} are met, and this gate needs no formal decision at this risk tier. Move to ${c.solution.nextStage} when the team is ready.` }
       if (c.gate.canAdvance)
         return { ...blank, summary: `Nothing is blocking. All ${c.gate.total} requirements for the ${c.gate.name} are met. The next step is for the sponsor to record the gate decision.`, recommendations: [{ title: 'Request the gate review', why: 'Every requirement is met and evidenced. A named decision owner must record the decision; the system never advances on its own.', owner: c.team.find((t) => /Executive Sponsor/.test(t.role))?.name ?? c.solution.owner, impact: `Moves the solution into ${c.solution.nextStage}`, blocking: false, priority: 'high', activityId: null }] }
       return {
@@ -130,12 +131,16 @@ export function answerSolution(question: string, c: SolutionContext, area?: Advi
     }
 
     case 'gate': {
-      const sponsor = c.team.find((t) => /Executive Sponsor/.test(t.role))
+      const sponsor = c.gate.needsDecision ? c.team.find((t) => /Executive Sponsor/.test(t.role)) : undefined
       const recs = c.gate.unmet.slice(0, 5).map((u) => fromUnmet(u, c))
       if (sponsor) recs.push({ title: `Schedule the gate review with ${sponsor.name}`, why: 'The gate decision must be recorded by a named owner, with rationale and any conditions.', owner: c.solution.owner, impact: c.gate.canAdvance ? `Moves the solution into ${c.solution.nextStage}` : 'Book it now so it isn\'t the bottleneck once the evidence lands', blocking: false, priority: c.gate.canAdvance ? 'high' : 'medium', activityId: null })
       return {
         ...blank,
-        summary: c.gate.canAdvance
+        summary: !c.gate.needsDecision && c.solution.nextStage
+          ? c.gate.canAdvance
+            ? `Every requirement for the ${c.gate.name} is met, and it needs no formal decision at this risk tier. Move to ${c.solution.nextStage} when the team is ready.`
+            : `The ${c.gate.name} needs no formal decision at this risk tier. Close the ${c.gate.unmet.length} open requirements below and the team can move to ${c.solution.nextStage}.`
+          : c.gate.canAdvance
           ? `You're ready for the ${c.gate.name}. Bring the evidence pack, the open risks with their mitigations, and a proposed set of conditions.`
           : `To prepare for the ${c.gate.name}, close the ${c.gate.unmet.length} open requirements below, then walk the sponsor through the evidence, residual risk, and proposed conditions.`,
         recommendations: recs,
@@ -332,7 +337,7 @@ export function answerSolution(question: string, c: SolutionContext, area?: Advi
       return {
         ...blank,
         summary: c.gate.canAdvance
-          ? `Everything for the ${c.gate.name} is in place. Your next move is to request the gate review and record the decision.`
+          ? `Everything for the ${c.gate.name} is in place. ${c.gate.needsDecision ? 'Your next move is to request the gate review and record the decision.' : `No formal decision is needed at this risk tier, so move to ${c.solution.nextStage}.`}`
           : `Focus on "${nba.title.replace(/ before requesting.*$/, '')}". It's the highest-priority of the ${c.gate.unmet.length} open requirements for the ${c.gate.name}. After that, work through the rest in the order below.`,
         recommendations: recs.slice(0, 5),
         risksToDiscuss: riskLines(unmitigated.length ? unmitigated : openRisks.slice(0, 2)),

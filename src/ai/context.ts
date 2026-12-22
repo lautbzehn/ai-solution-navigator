@@ -64,6 +64,7 @@ export function buildSolutionContext(insight: SolutionInsight, people: Person[],
     gate: {
       name: gate.isFinal ? 'No exit gate (final stage)' : `${gate.gate?.name ?? 'Stage gate'} (${gateLabel(solution.stage)})`,
       canAdvance: gate.canAdvance,
+      needsDecision: gate.needsDecision,
       met: gate.criteria.length - gate.unmet.length,
       total: gate.criteria.length,
       unmet: sortUnmet(gate.unmet).map((u) => ({ label: u.label, detail: u.detail, owner: u.ownerId ? withRole(u.ownerId) : null, activityId: u.activityId ?? null, dueDate: u.dueDate?.slice(0, 10) ?? null })),

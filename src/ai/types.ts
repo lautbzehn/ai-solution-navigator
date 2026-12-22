@@ -88,6 +88,8 @@ export interface SolutionContext {
   gate: {
     name: string
     canAdvance: boolean
+    /** False when this risk tier needs no gatekeeper decision here: the team moves on once the requirements are met. */
+    needsDecision: boolean
     met: number
     total: number
     unmet: { label: string; detail: string; owner: string | null; activityId: string | null; dueDate: string | null }[]

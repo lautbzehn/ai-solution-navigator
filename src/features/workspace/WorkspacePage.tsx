@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/Button'
 import { Pill, toneText } from '@/components/ui/Pill'
 import { Ring } from '@/components/ui/Progress'
 import { HoverCard, InfoTip, Tip } from '@/components/ui/Tooltip'
-import { riskTierDef, stageDef, STAGE_IDS } from '@/config'
+import { decisionGateNames, decisionGates, riskTierDef, stageDef, STAGE_IDS } from '@/config'
 import { stateOf } from '@/domain/gatekeepers'
 import { gateActionLabel } from '@/domain/gates'
+import { RISK_TIER } from '@/domain/labels'
 import type { RiskTier, StageId } from '@/domain/types'
 import { useSolutionInsight } from '@/data/hooks'
 import { useStore } from '@/data/store'
@@ -198,7 +199,7 @@ export function WorkspacePage() {
                   <OctagonX className="!size-3.5" /> Stopped: see why
                 </Button>
               ) : next ? (
-                <Tip content={gate.canAdvance ? `Every requirement is met. A gatekeeper can now decide whether to advance to ${next.name}.` : `See what's still open before ${next.name}, who owns it, and fix the next blocker`}>
+                <Tip content={gate.canAdvance ? (gate.needsDecision ? `Every requirement is met. A gatekeeper can now decide whether to advance to ${next.name}.` : `Every requirement is met, and this gate needs no formal decision at ${RISK_TIER[solution.riskTier]} risk.`) : `See what's still open before ${next.name}, who owns it, and fix the next blocker`}>
                   <Button variant={gate.canAdvance ? 'primary' : 'secondary'} size="sm" className="mt-2 w-full" onClick={() => setGateOpen(true)}>
                     {!gate.canAdvance && <Lock className="!size-3.5" />} {gateActionLabel(gate)} {gate.canAdvance && <ArrowRight />}
                   </Button>
@@ -273,6 +274,7 @@ function RiskTierDetail({ tier, provisional }: { tier: RiskTier; provisional?: b
       {provisional && <p className="mb-2 text-warning-fg">{PLACEHOLDER_TIER_NOTE} It was set before enough was known to recommend one.</p>}
       <p>{def.description}</p>
       <p className="mt-2 text-fg-muted">{def.rigor}</p>
+      <p className="mt-2 text-fg-muted">{decisionGates(tier).length} gates need a formal decision: {decisionGateNames(tier)}.</p>
       <p className="mt-2 text-[11.5px] text-fg-subtle">Higher risk = more required evidence and stronger gate criteria.</p>
     </>
   )

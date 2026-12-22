@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { stageDef } from '@/config'
 import { useStore, type PatchResult } from '@/data/store'
 import { bundleFor } from '@/domain/db'
-import { evaluateGate } from '@/domain/gates'
+import { evaluateGate, gateActionLabel } from '@/domain/gates'
 import { computeReadiness } from '@/domain/readiness'
 
 /** Show why the store refused a patch. True when the patch landed. */
@@ -30,7 +30,7 @@ function announce(before: Snapshot, after: Snapshot, opts: ImpactOptions) {
   if (after.gateOpen && !before.gateOpen && after.next) {
     toast.success(`Gate open: ready to advance to ${stageDef(after.next).name}`, {
       description: `All requirements met. Readiness ${before.readiness} → ${after.readiness}.`,
-      action: opts.onGateOpen ? { label: 'Request decision', onClick: opts.onGateOpen } : undefined,
+      action: opts.onGateOpen ? { label: gateActionLabel(after.gate), onClick: opts.onGateOpen } : undefined,
       duration: 8000,
     })
     return
@@ -58,6 +58,7 @@ function snapshot(solutionId: string) {
   const gate = evaluateGate(bundle)
   return {
     readiness: computeReadiness(bundle, s.settings.weights).overall,
+    gate,
     gateOpen: gate.canAdvance,
     unmet: gate.unmet.length,
     next: gate.nextStage,

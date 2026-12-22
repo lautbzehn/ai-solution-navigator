@@ -2,6 +2,7 @@ import { activityTemplate, nextStage, stageDef } from '@/config'
 import type { SolutionBundle } from './db'
 import { gateLabel, type CriterionResult, type GateResult } from './gates'
 import type { Readiness } from './readiness'
+import { RISK_TIER } from './labels'
 import { isOverdue } from './status'
 
 export interface NextAction {
@@ -73,8 +74,10 @@ export function nextBestAction(bundle: SolutionBundle, gate: GateResult, readine
     const next = nextStage(solution.stage)!
     return {
       kind: 'advance',
-      title: `Request the ${label} gate review`,
-      why: `All ${gate.criteria.length} gate requirements are met. Record the gate decision to move into ${stageDef(next).name}.`,
+      title: gate.needsDecision ? `Request the ${label} gate review` : `Move to ${stageDef(next).name}`,
+      why: gate.needsDecision
+        ? `All ${gate.criteria.length} gate requirements are met. Record the gate decision to move into ${stageDef(next).name}.`
+        : `All ${gate.criteria.length} gate requirements are met, and this gate needs no formal decision at ${RISK_TIER[solution.riskTier]} risk.`,
       impact: `Moves the solution into ${stageDef(next).name}.`,
       blocking: false,
     }

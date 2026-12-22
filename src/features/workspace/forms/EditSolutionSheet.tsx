@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Dialog'
 import { Field, Input, Select, Textarea } from '@/components/ui/Field'
 import { InfoTip } from '@/components/ui/Tooltip'
-import { isRequired, lifecycle } from '@/config'
+import { decisionGateNames, decisionGates, isRequired, lifecycle } from '@/config'
 import { useStore } from '@/data/store'
 import { ARCHITECTURE_CHOICES, architectureIsAgreed, cleanArchitecture } from '@/domain/architecture'
 import { AI_PATTERN, RISK_TIER } from '@/domain/labels'
@@ -79,6 +79,7 @@ export function EditSolutionSheet({ open, onOpenChange }: { open: boolean; onOpe
               <p className="font-medium text-fg">Changing to {RISK_TIER[v.riskTier]} risk reshapes the plan</p>
               {tierDelta.added.length > 0 && <p className="mt-1">Adds {tierDelta.added.length} required controls: {tierDelta.added.slice(0, 4).map((t) => t.name).join(', ')}{tierDelta.added.length > 4 ? '…' : '.'}</p>}
               {tierDelta.relaxed.length > 0 && <p className="mt-1">{tierDelta.relaxed.length} controls become optional. Progress on them is kept.</p>}
+              <p className="mt-1">{decisionGates(v.riskTier).length} gates need a formal decision: {decisionGateNames(v.riskTier)}.</p>
             </div>
           </div>
         )}

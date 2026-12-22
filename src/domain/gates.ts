@@ -1,4 +1,4 @@
-import { gateFor, isFinalStage, nextStage, roleName, stageDef } from '@/config'
+import { gateFor, isFinalStage, needsDecision, nextStage, roleName, stageDef } from '@/config'
 import { withUnit } from '@/lib/format'
 import { architectureGaps } from './architecture'
 import { evidenceForActivity, type SolutionBundle } from './db'
@@ -12,6 +12,8 @@ import type { ActivityStatus, EvidenceStatus, GateDef, RiskTier, StageId } from 
      of which also needs approved evidence when evidence is expected, and
    · the gate's explicit criteria (fields, roles, metrics, measured
      thresholds, risk rules). A criterion can name the risk tiers it applies to.
+   The same requirements apply whether or not the risk tier asks a gatekeeper to
+   decide the gate (needsDecision).
    The UI never just disables a button: every unmet criterion says why. */
 
 export type CriterionKind = 'activity' | 'field' | 'role' | 'metrics' | 'risks' | 'metric_threshold' | 'architecture'
@@ -42,6 +44,8 @@ export interface GateResult {
   criteria: CriterionResult[]
   unmet: CriterionResult[]
   canAdvance: boolean
+  /** A gatekeeper must decide this gate at the solution's risk tier. False: it moves on once the requirements are met. */
+  needsDecision: boolean
   isFinal: boolean
 }
 
@@ -174,13 +178,15 @@ export function evaluateGate(bundle: SolutionBundle, stage: StageId = bundle.sol
     criteria,
     unmet,
     canAdvance: !isFinal && unmet.length === 0,
+    needsDecision: needsDecision(stage, bundle.solution.riskTier),
     isFinal,
   }
 }
 
-/** The one name for the gate action, everywhere it appears: what's open while blocked, a decision once passable. */
-export function gateActionLabel(gate: Pick<GateResult, 'canAdvance' | 'unmet'>) {
-  return gate.canAdvance ? 'Request decision' : `Review gate · ${gate.unmet.length} open`
+/** The one name for the gate action, everywhere it appears: what's open while blocked, then a decision, or simply moving on where the risk tier needs none. */
+export function gateActionLabel(gate: Pick<GateResult, 'canAdvance' | 'unmet' | 'needsDecision' | 'nextStage'>) {
+  if (!gate.canAdvance) return `Review gate · ${gate.unmet.length} open`
+  return gate.needsDecision || !gate.nextStage ? 'Request decision' : `Move to ${stageDef(gate.nextStage).name}`
 }
 
 export function gateLabel(stage: StageId) {

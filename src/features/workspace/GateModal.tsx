@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, CircleX, LockOpen, OctagonX, Pause, PartyPopper, Play, ShieldAlert, UserCheck } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, CircleX, Info, LockOpen, OctagonX, Pause, PartyPopper, Play, ShieldAlert, UserCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { EVIDENCE_TONE } from '@/components/status'
 import { PersonChip } from '@/components/ui/Avatar'
@@ -10,10 +10,10 @@ import { Pill } from '@/components/ui/Pill'
 import { InfoTip } from '@/components/ui/Tooltip'
 import { roleName, stageDef } from '@/config'
 import { useStore } from '@/data/store'
-import { gatekeeperPhrase, gatekeepers, stateOf } from '@/domain/gatekeepers'
+import { gatekeeperPhrase, gatekeepers, stagesWithoutDecision, stateOf } from '@/domain/gatekeepers'
 import { sortUnmet } from '@/domain/nextAction'
 import type { CriterionResult } from '@/domain/gates'
-import { EVIDENCE_STATUS, tiersPhrase } from '@/domain/labels'
+import { EVIDENCE_STATUS, RISK_TIER, tiersPhrase } from '@/domain/labels'
 import { cn } from '@/lib/cn'
 import { dueLabel } from '@/lib/format'
 import { useWorkspace } from './context'
@@ -27,7 +27,9 @@ const RATIONALE_MIN = 10
     the main action; a gatekeeper's Hold or Stop sits below as a secondary call.
     Once every requirement is met, Go is the main action. Only a team member in
     one of the gate's gatekeeper roles decides, never the solution owner. Nothing
-    is logged until a decision is submitted. The store re-validates on submit. */
+    is logged until a decision is submitted. Where the solution's risk tier needs no
+    decision at this gate, the project simply moves on once every requirement is
+    met, and Hold or Stop stay with the gatekeepers. The store re-validates on submit. */
 export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { insight, openActivity, goTab } = useWorkspace()
   const advanceStage = useStore((s) => s.advanceStage)
@@ -44,6 +46,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
   const [conditions, setConditions] = useState('')
   const [rationale, setRationale] = useState('')
   const [error, setError] = useState<string>()
+  const [showHold, setShowHold] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -51,6 +54,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
       setConditions('')
       setRationale('')
       setError(undefined)
+      setShowHold(false)
     }
     // Reset only when the review opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,6 +66,12 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
   const met = gate.criteria.filter((c) => c.met)
   const short = solution.name.replace(/^AI /, '')
   const passable = gate.canAdvance && !!to
+  const decides = gate.needsDecision
+  /** No decision to make here, so the hold and stop fields stay folded until someone wants them. */
+  const folds = !decides && !gate.isFinal
+  const tier = RISK_TIER[solution.riskTier]
+  const gateAttempts = useStore((s) => s.gateAttempts)
+  const undecided = decides ? stagesWithoutDecision(solution, gateAttempts) : []
 
   /** Go may stand without a reason; Hold, Stop and Resume need one so the call is auditable. */
   const ready = (needsRationale: boolean) => {
@@ -71,12 +81,13 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
   }
 
   const decide = (choice: Choice) => {
-    if (!ready(choice !== 'go')) return
+    const moveOn = choice === 'go' && !decides
+    if (!moveOn && !ready(choice !== 'go')) return
     if (choice === 'go') {
       const r = advanceStage(solution.id, { ownerId, conditions, rationale })
       if (!r.ok) return setError(r.reason ?? 'Requirements changed since this review opened. Please re-check the gate.')
       onOpenChange(false)
-      toast.success(`${short} advanced to ${to}`, { description: 'Gate decision recorded in the decision log.', icon: <PartyPopper className="size-4" /> })
+      toast.success(`${short} advanced to ${to}`, { description: decides ? 'Gate decision recorded in the decision log.' : 'No decision was needed at this gate. The move is in the history.', icon: <PartyPopper className="size-4" /> })
       return
     }
     const r = choice === 'hold' ? holdSolution(solution.id, { ownerId, rationale }) : stopSolution(solution.id, { ownerId, rationale })
@@ -108,7 +119,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
     <p className="flex items-start gap-1.5 text-[12px] text-fg-subtle">
       <UserCheck className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        Decided by the {gatekeeperPhrase(solution.stage)}. The solution owner never decides their own gate. <InfoTip term="gatekeeper" />
+        {decides || state === 'on_hold' ? 'Decided by' : 'Hold or Stop is decided by'} the {gatekeeperPhrase(solution.stage)}. The solution owner never decides their own gate. <InfoTip term="gatekeeper" />
       </span>
     </p>
   )
@@ -128,8 +139,8 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
       </Field>
       <Field
         label="Rationale"
-        required={!passable}
-        hint={passable && state === 'active' ? 'Optional for Go. Holding or stopping needs one.' : undefined}
+        required={!passable || !decides}
+        hint={passable && decides && state === 'active' ? 'Optional for Go. Holding or stopping needs one.' : undefined}
         error={error && error.includes('rationale') ? error : undefined}
       >
         {(p) => (
@@ -141,7 +152,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
             placeholder={
               state === 'on_hold'
                 ? 'e.g. Funding is confirmed for next quarter; pick up where we left off.'
-                : passable
+                : passable && decides
                   ? `e.g. ${from} evidence reviewed with the sponsor; proceed to ${to}.`
                   : 'e.g. Waiting on the data-sharing agreement; revisit next month.'
             }
@@ -217,8 +228,8 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>{gate.isFinal ? 'Close' : 'Cancel'}</Button>
           {passable ? (
-            <Button variant="primary" onClick={() => decide('go')} disabled={!keepers.length}>
-              Go: advance to {to} <ArrowRight />
+            <Button variant="primary" onClick={() => decide('go')} disabled={decides && !keepers.length}>
+              {decides ? 'Go: advance' : 'Move'} to {to} <ArrowRight />
             </Button>
           ) : nextBlocker ? (
             <Button variant="primary" onClick={() => jump(nextBlocker)}>
@@ -234,7 +245,7 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
             <LockOpen className="mt-0.5 size-4 shrink-0 text-success" />
             <div>
               <p className="text-[13.5px] font-semibold text-success-fg">Ready to advance to {to}</p>
-              <p className="mt-0.5 text-[12.5px] text-fg-muted">All {gate.criteria.length} gate requirements are met. The system never approves on its own; a gatekeeper decides below.</p>
+              <p className="mt-0.5 text-[12.5px] text-fg-muted">All {gate.criteria.length} gate requirements are met. {decides ? 'The system never approves on its own; a gatekeeper decides below.' : `This gate needs no formal decision at ${tier} risk, so the team can move on.`}</p>
             </div>
           </div>
         ) : (
@@ -249,6 +260,15 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
             </div>
           </div>
         ))}
+
+      {undecided.length > 0 && (
+        <p className="mb-4 flex items-start gap-2 rounded-xl bg-surface-2 px-3.5 py-3 text-[12.5px] text-fg-muted ring-1 ring-border">
+          <Info className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
+          <span>
+            <span className="font-medium text-fg">{undecided.map((s) => stageDef(s).name).join(' and ')} passed without a formal decision.</span> {tier} risk needed none there, so this decision covers that work too.
+          </span>
+        </p>
+      )}
 
       {unmet.length > 0 && (
         <section className="mb-5">
@@ -292,31 +312,40 @@ export function GateModal({ open, onOpenChange }: { open: boolean; onOpenChange:
       )}
 
       <section className="mt-5 grid gap-3 border-t border-border pt-4" aria-label="Gate decision">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-[13px] font-semibold text-fg">Gate decision</h3>
-          {keeperNote}
-        </div>
+        {folds ? (
+          <button type="button" aria-expanded={showHold} onClick={() => setShowHold(!showHold)} className="flex items-center gap-1.5 justify-self-start rounded text-[13px] font-semibold text-fg">
+            <ChevronRight className={cn('size-4 text-fg-subtle transition-transform', showHold && 'rotate-90')} /> Put on hold or stop
+          </button>
+        ) : (
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-[13px] font-semibold text-fg">Gate decision</h3>
+            {keeperNote}
+          </div>
+        )}
         <p className="text-[12.5px] text-fg-subtle">
-          {passable
+          {folds
+            ? `No decision is needed to pass this gate at ${tier} risk. A gatekeeper can still put the project on hold or stop it.`
+            : passable
             ? 'Go is selected. Add any conditions, then record it below. A gatekeeper can still hold or stop instead.'
             : gate.isFinal
               ? 'No exit gate here. A gatekeeper can still put the project on hold or stop it.'
               : 'Go opens once every requirement is met. Until then, a gatekeeper can put the project on hold or stop it.'}
         </p>
-        {deciderFields}
-        {passable && keepers.length > 0 && (
+        {folds && showHold && keeperNote}
+        {(!folds || showHold) && deciderFields}
+        {passable && decides && keepers.length > 0 && (
           <Field label="Conditions" optionalLabel hint="Anything the team must do as a condition of approval.">
             {(p) => <Textarea {...p} rows={2} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="e.g. Start with a 10% pilot cohort." />}
           </Field>
         )}
-        <div className="flex flex-wrap gap-2">
+        {(!folds || showHold) && <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={() => decide('hold')} disabled={!keepers.length}>
             <Pause /> Put on hold
           </Button>
           <Button variant="secondary" size="sm" onClick={() => decide('stop')} disabled={!keepers.length}>
             <OctagonX /> Stop the project
           </Button>
-        </div>
+        </div>}
         {otherError}
       </section>
     </Modal>

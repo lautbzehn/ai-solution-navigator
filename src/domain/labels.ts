@@ -43,6 +43,8 @@ export const PRIORITY: Record<Priority, string> = { high: 'High', medium: 'Mediu
 export const RISK_TIER: Record<RiskTier, string> = { low: 'Low', moderate: 'Moderate', high: 'High' }
 
 /** "Moderate and High risk": the tiers a gate criterion applies to, for its badge. */
+/** Which risk tiers need a person's decision at a gate. */
+export const decisionNote = (tiers: RiskTier[]) => (tiers.length === 3 ? 'Needs a formal decision at every risk tier.' : `Needs a formal decision for ${tiersPhrase(tiers)}.`)
 export const tiersPhrase = (tiers: RiskTier[]) => `${tiers.map((t) => RISK_TIER[t]).join(' and ')} risk`
 
 export const RISK_CATEGORY: Record<RiskCategory, string> = {

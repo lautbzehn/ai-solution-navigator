@@ -11,3 +11,4 @@ Short records of the choices that shape the Navigator: the context, the decision
 | [0005](0005-gatekeepers-go-hold-stop_v1.0_10.11.2026.md) | Gatekeepers decide each gate: Go, Hold, or Stop | Accepted |
 | [0006](0006-evidence-approved-by-a-second-person_v1.0_10.29.2026.md) | Evidence is approved by a second person | Accepted |
 | [0007](0007-architecture-record-and-architect-skills_v1.0_12.22.2026.md) | The architecture is recorded, and the work follows the architect skills | Accepted |
+| [0008](0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md) | Formal gate decisions scale with risk | Accepted |
