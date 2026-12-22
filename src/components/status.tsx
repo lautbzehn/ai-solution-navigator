@@ -1,5 +1,5 @@
 import { Ban, CheckCircle2, Circle, CircleDashed, CircleDot, MinusCircle, ShieldAlert, ShieldCheck, Shield } from 'lucide-react'
-import { stageDef } from '@/config'
+import { phaseFor, stageDef } from '@/config'
 import { ACTIVITY_STATUS, EVIDENCE_STATUS, RISK_TIER, SEVERITY } from '@/domain/labels'
 import type { Pace } from '@/domain/readiness'
 import type { HealthStatus } from '@/domain/status'
@@ -66,7 +66,7 @@ export function SeverityPill({ severity }: { severity: Severity }) {
 export function StagePill({ stage, active }: { stage: StageId; active?: boolean }) {
   return (
     <Pill tone={active ? 'accent' : 'neutral'} className="tracking-[0.04em] uppercase">
-      {stageDef(stage).name}
+      {phaseFor(stage).name} · {stageDef(stage).name}
     </Pill>
   )
 }

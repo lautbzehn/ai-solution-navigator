@@ -14,8 +14,8 @@ export const GLOSSARY = {
     body: 'Low: internal assistance with low impact. Moderate: business-critical workflow or material impact. High: consequential decisions, sensitive data, autonomy, or significant exposure. Higher risk adds required controls and stronger gate criteria.',
   },
   lifecycle: {
-    title: 'Lifecycle stages',
-    body: 'Discover → Assess → Design → Build → Validate → Deploy → Operate → Improve/Retire. Each stage ends in a gate; governance runs continuously across all of them.',
+    title: 'Phases and stages',
+    body: 'Plan (Discover, Assess, Design), Deliver (Build, Validate, Deploy), and Run (Operate, Improve / Retire). Each stage ends in a gate; governance runs continuously across all of them.',
   },
   gate: {
     title: 'Gate criteria',

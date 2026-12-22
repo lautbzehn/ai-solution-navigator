@@ -12,6 +12,7 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 - **Formal gate decisions scale with risk.** Low risk needs three (Design, Go-Live, Operational Review), Moderate five, and High all seven. The requirements still apply at every gate; where no decision is needed, the project moves on once they are met and the move is logged. The next gatekeeper sees which stages passed without a decision. ([ADR 0008](docs/adr/0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md))
 
 ### Changed
+- **Three phases lead, stages follow.** A solution's lifecycle bar shows Plan, Deliver and Run, with the current phase open to its stages. The Solutions Hub list, board and filter use the phases too. The bar and board no longer scroll sideways.
 - Gate pass rate counts only gates that need a decision, and the demo's past decisions follow the new rule.
 - Deciding what the AI may do on its own now applies at every risk tier, and guardrails block the Build gate for Moderate risk too.
 - Customer Support's demo readiness is 80%, up from 76%, because its earlier stages now include more approved work.
@@ -22,6 +23,7 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 - **The visit-count opt-out now sticks.** Opening a page with `?ignore-me` asks the portfolio for one cookie, `if-insights`, that keeps that browser out of the count on every icarianforge.com site for 13 months; a value saved by the page alone was wiped by some phone browsers after a week. Help's "Is my visit counted?" says so. `public/insights.js` stays an exact copy of the portfolio's.
 
 ### Fixed
+- A solution's readiness list no longer pushes the page sideways on a tablet.
 - **The Lifecycle Framework's picture fits a 1280 px laptop.** All eight stages show beside the sidebar; Improve / Retire used to be cut off until you scrolled sideways.
 
 ### Changed

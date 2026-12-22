@@ -5,6 +5,7 @@ import type {
   DimensionId,
   GateDef,
   LifecycleConfig,
+  PhaseDef,
   RiskTier,
   StageDef,
   StageId,
@@ -15,7 +16,9 @@ import type {
 export const lifecycle = raw as LifecycleConfig
 
 export const STAGES: StageDef[] = lifecycle.stages
-export const PHASES = lifecycle.phases
+export const PHASES: PhaseDef[] = lifecycle.phases
+/** The phase a stage belongs to: Plan, Deliver, or Run. */
+export const phaseFor = (stage: StageId): PhaseDef => PHASES.find((p) => p.stages.includes(stage))!
 export const STAGE_IDS: StageId[] = STAGES.map((s) => s.id)
 
 const stageIndex = new Map(STAGE_IDS.map((id, i) => [id, i]))
