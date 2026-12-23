@@ -1,6 +1,6 @@
 # 0005 · Gatekeepers decide each gate: Go, Hold, or Stop
 
-**Status:** Accepted · **v1.0 · 10.11.2026**
+**Status:** Accepted · **v1.0 · 10.11.2026** · Refined by [ADR 0008](0008-gate-decisions-scale-with-risk_v1.0_12.22.2026.md)
 
 ## Context
 A gate that anyone can approve, including the person running the project, is a checkbox, not a control. Real Stage-Gate practice also lets gatekeepers pause or stop work, not only advance it.
