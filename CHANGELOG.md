@@ -4,6 +4,8 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [2.1.0] · 2026-12-22
+
 ### Added
 - **An architecture record.** Each solution records its pattern, model tier, hosting platform, runtime, and the trade-off accepted. The Design gate needs all of them. Changing a choice after Design is logged as a change that needs approval. ([ADR 0007](docs/adr/0007-architecture-record-and-architect-skills_v1.0_12.22.2026.md))
 - **Twelve activities and six evidence types** for the architect's work: real examples, service levels, the architecture decision, least-privilege access, prompts and context, the evaluation set, reliability, tracing, AI-written code, operational handoff, cost tuning, and model upgrades. The lifecycle is now v1.3.0.
@@ -20,8 +22,6 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 - Deciding what the AI may do on its own now applies at every risk tier, and guardrails block the Build gate for Moderate risk too.
 - Customer Support's demo readiness is 80%, up from 76%, because its earlier stages now include more approved work.
 - Saved demo data starts fresh once, because its shape changed.
-
-### Changed
 - **The visit counter recognises a return visit.** The portfolio sets one more cookie, `if-id`, a random number so someone who comes back on another day is counted as the same person (never in the EU, the UK or Switzerland, nor with Global Privacy Control). Help's "Is my visit counted?" explains both cookies. `public/insights.js` stays an exact copy of the portfolio's.
 - **The visit-count opt-out now sticks.** Opening a page with `?ignore-me` asks the portfolio for one cookie, `if-insights`, that keeps that browser out of the count on every icarianforge.com site for 13 months; a value saved by the page alone was wiped by some phone browsers after a week. Help's "Is my visit counted?" says so. `public/insights.js` stays an exact copy of the portfolio's.
 
@@ -31,10 +31,9 @@ All notable changes to Forge Navigator. The format follows [Keep a Changelog](ht
 - **The Lifecycle Framework's picture fits a 1280 px laptop.** All eight stages show beside the sidebar; Improve / Retire used to be cut off until you scrolled sideways.
 
 ### Changed
-- **The docs match 2.0.**
-  - The README screenshots show the current app: My Overview, Customer Support's workspace, and a blocked gate review with "Resolve next blocker". Their descriptions say so too.
-  - The architecture doc is now v2.0 (`docs/architecture_v2.0_10.29.2026.md`). It covers evidence approved by a second person, the readiness credit table, measured thresholds at gates, the five tabs, the store rules, the end-to-end test, and deploys on every merge.
-  - The case study is now v1.5, with a short section on what a design review found and what changed in 2.0.
+- **The docs match 2.1.** The README, its banner, and the case study (now v1.6) say that proof is needed at every gate and that the risk tier sets which gates need a person's decision. Test counts are current.
+- Security fixes in two indirect packages, `es-toolkit` and `ws`, and Wrangler 4.177.
+- The README screenshots show the current app, and the architecture doc (now v2.1) covers the architecture record, risk-scaled decisions, and the end-to-end tests.
 
 ## [2.0.0] · 2026-10-29
 

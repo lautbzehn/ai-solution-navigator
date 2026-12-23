@@ -1,12 +1,12 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
-  <img alt="Forge Navigator: take AI from pilot to production, with proof. Eight lifecycle stages, Discover to Improve, each ending in a gate." src="docs/assets/banner-light.svg">
+  <img alt="Forge Navigator: take AI from pilot to production, with proof. Three phases and eight stages, Discover to Improve, with a gate after every stage but the last." src="docs/assets/banner-light.svg">
 </picture>
 
 <p align="center">
   <a href="https://navigator.icarianforge.com"><img alt="Live demo" src="https://img.shields.io/badge/Live_demo-navigator.icarianforge.com-f97343?style=flat-square&labelColor=1c1917"></a>
   <a href="https://github.com/lautbzehn/ai-solution-navigator/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lautbzehn/ai-solution-navigator/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1c1917"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-97_passing-34d399?style=flat-square&labelColor=1c1917">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-112_passing-34d399?style=flat-square&labelColor=1c1917">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&labelColor=1c1917&logo=typescript&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?style=flat-square&labelColor=1c1917&logo=react&logoColor=61dafb">
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-f38020?style=flat-square&labelColor=1c1917&logo=cloudflare&logoColor=f38020">
@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://navigator.icarianforge.com"><b>Try the live demo</b></a> ·
-  <a href="docs/case-study_v1.5_10.29.2026.md">The story behind it</a> ·
+  <a href="docs/case-study_v1.6_12.22.2026.md">The story behind it</a> ·
   <a href="docs/architecture_v2.1_12.22.2026.md">Architecture</a> ·
   <a href="docs/adr">Decision records</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -28,7 +28,7 @@
 
 **The problem.** AI pilots go well, then stall somewhere between *"this works"* and *"this is live."* Nobody is quite sure what stage a project is in, what proof is still missing, or whose turn it is. Projects get waved through because someone said the work was done, while the evidence is still sitting in an email.
 
-**What the Navigator does.** It's the product manager's workspace for an enterprise AI rollout. For every AI initiative at once, it shows **where it stands, what's next, who owns it, what proof is missing, and whether it's really ready.** Each project moves through eight stages, and each stage ends in a gate with proof to show. At the gates its risk calls for, a named person decides: **Go**, **Hold**, or **Stop**.
+**What the Navigator does.** It's the product manager's workspace for an enterprise AI rollout. For every AI initiative at once, it shows **where it stands, what's next, who owns it, what proof is missing, and whether it's really ready.** Each project moves through three phases, Plan, Deliver, and Run, made up of eight stages. Every stage but the last ends in a gate with proof to show. At the gates its risk calls for, a named person decides: **Go**, **Hold**, or **Stop**.
 
 **Why it's credible.** The lifecycle follows recognized practice rather than inventing its own: the AI system life cycle in **ISO/IEC 22989**, the **NIST AI Risk Management Framework**, and **Stage-Gate** decision points. The work inside each stage is checked against the skills in Anthropic's **Claude Certified Architect, Professional** exam guide ([mapping](docs/architect-skills-audit_v1.0_12.22.2026.md)). The product manager's view sits on top.
 
@@ -124,7 +124,7 @@ Layers flow one way: UI → domain → data → AI integration. The domain is pu
 <details>
 <summary><b>Quality and security</b></summary>
 
-- **Tests:** 112 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Two Playwright tests run the demo below and the architecture record in a real browser. CI runs them, the type check, and a production build on every pull request.
+- **Tests:** 112 Vitest tests across domain logic, the readiness, next-action and Portfolio calculators (checked against a hand-worked fixture portfolio), the store's rules, the gatekeeper and decision rules, the advisor areas, the sidebar memory, saved-data validation, tour placement, and the server guardrails. Five Playwright tests run the demo below, the architecture record, the work plan, the phase view, and a gate that needs no decision in a real browser. CI runs them, the type check, and a production build on every pull request.
 - **Type safety:** TypeScript in strict mode end to end, including the Worker.
 - **Server-side checks:** the store re-validates every gate decision; the UI is never trusted.
 - **Advisor guardrails** (`server/guard.ts`): only the app's own pages may call it, requests over 64 KB are refused, each visitor (an anonymous hash, never a raw IP) gets 6 questions a minute and 20 a day, and the whole site has a daily spend cap (`ADVISOR_DAILY_BUDGET_USD`, default $5) enforced in a Durable Object.
@@ -139,7 +139,7 @@ Layers flow one way: UI → domain → data → AI integration. The domain is pu
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # 97 tests
+npm test           # 112 tests
 npm run test:e2e   # the demo in a browser (after npm run build; first run: npx playwright install chromium)
 npm run typecheck
 npm run build      # type check and production build

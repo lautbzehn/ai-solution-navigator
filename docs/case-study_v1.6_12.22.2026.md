@@ -1,6 +1,6 @@
 # The story behind the Navigator
 
-**v1.5 · 10.29.2026** · Dan West · [Try the live demo](https://navigator.icarianforge.com)
+**v1.6 · 12.22.2026** · Dan West · [Try the live demo](https://navigator.icarianforge.com)
 
 ---
 
@@ -12,7 +12,7 @@ I wanted one place that answers those questions plainly, for every AI project at
 
 ## What it's built on
 
-I didn't invent a lifecycle from scratch. The eight stages follow the AI system life cycle in ISO/IEC 22989: Discover and Assess are inception, Design and Build are design and development, Validate is verification and validation, Deploy and Operate are deployment and operation, and Improve / Retire covers re-evaluation and retirement. Risk work follows the NIST AI Risk Management Framework, which starts in planning and runs the whole way. The gates come from Stage-Gate: every stage ends in a decision a named person makes.
+I didn't invent a lifecycle from scratch. The eight stages follow the AI system life cycle in ISO/IEC 22989: Discover and Assess are inception, Design and Build are design and development, Validate is verification and validation, Deploy and Operate are deployment and operation, and Improve / Retire covers re-evaluation and retirement. Risk work follows the NIST AI Risk Management Framework, which starts in planning and runs the whole way. The gates come from Stage-Gate: every stage but the last ends in one, and at the gates a project's risk calls for, a named person decides.
 
 What I added is the product manager's view on top: who owns the next step, what proof is still missing, and whether it's really ready.
 
@@ -28,7 +28,7 @@ Mostly for the product manager in the middle of it all, the person keeping data,
 
 ### Every team does this a little differently
 
-The whole process (8 stages, from Discover through Operate and Improve) lives in one settings file, not in the code. If your company has its own steps or its own review rules, you change that file and everything in the app follows along.
+The whole process (3 phases and 8 stages, from Discover through Operate and Improve) lives in one settings file, not in the code. If your company has its own steps or its own review rules, you change that file and everything in the app follows along.
 
 I didn't want to build something that only works for one team's way of doing things.
 
@@ -38,11 +38,11 @@ I've seen projects get waved through because someone said the work was done, whi
 
 ### The right person decides, and "no" is allowed
 
-Every gate names who may decide it, like the Executive Sponsor or the Governance / Risk lead, and the person running the project never approves their own gate. They can say Go, Hold, or Stop. Holding keeps every bit of progress, and stopping early counts as a good outcome, not a failure.
+Every gate has requirements to meet, and the riskier the project, the more gates also need a person's decision. Every gate names who may decide it, like the Executive Sponsor or the Governance / Risk lead, and the person running the project never approves their own gate. They can say Go, Hold, or Stop. Holding keeps every bit of progress, and stopping early counts as a good outcome, not a failure.
 
 ### Small projects shouldn't carry big-project paperwork
 
-A low-risk internal helper tool gets a light plan. Something that makes important decisions about people gets a lot more care: more testing, clear human override, and sign-off from leadership. Change the risk level and the plan adjusts right away.
+A low-risk internal helper tool gets a light plan. Something that makes important decisions about people gets a lot more care: more testing, clear human override, and sign-off from leadership. A low-risk project stops for three formal decisions, a high-risk one for seven. Change the risk level and the plan adjusts right away.
 
 I think this is what makes people actually want to use a process instead of working around it.
 
@@ -74,6 +74,15 @@ Here's what I changed:
 - **The rules live in one place.** The app itself checks every change, so it doesn't matter which screen made it. A test also walks through the whole demo in a real browser before anything goes live.
 
 None of this added steps for a team that was already doing the work properly. It just makes the shortcuts harder to take, and the score easier to believe.
+
+## What changed in 2.1, and why
+
+In December I checked the Navigator against the skills Anthropic lists for its Claude Certified Architect, Professional exam. I wanted to know whether the plan matched what an AI architect really does.
+
+- **The technical choices are written down.** Each project records its pattern, model, hosting, runtime, and the trade-off the team accepted. The Design gate won't open without them.
+- **The architect's work is in the plan.** I added twelve activities, like testing the graders and planning for model upgrades. 37 of the guide's 39 skills now have a place in the plan. The other two belong to a whole engineering team, not one project. Anthropic hasn't reviewed or endorsed the mapping.
+- **Fewer sign-offs where the risk is low.** Seven decisions for a small internal helper just gets you rubber stamps. The proof is still required at every gate, but the number of formal decisions now depends on the risk.
+- **Three phases up front.** You see Plan, Deliver, and Run first, and the eight stages sit inside them.
 
 ## What I left out on purpose
 
